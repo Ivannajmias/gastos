@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { MONEDAS, type Gasto, type Moneda } from '../db';
-import { formatearRedondo } from '../dominio/formato';
+import { NOMBRE_MONEDA, formatearRedondo } from '../dominio/formato';
 import { variacion } from '../dominio/panorama';
-
-const NOMBRE_MONEDA: Record<Moneda, string> = { UYU: 'pesos', USD: 'dólares' };
 
 interface Props {
   rotulo: string;

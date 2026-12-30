@@ -2,7 +2,7 @@ import { Icono } from '../componentes/Icono';
 import { SelectorCategoria } from '../componentes/SelectorCategoria';
 import { MONEDAS, type Categoria, type Gasto, type Moneda } from '../db';
 import { aspecto, etiqueta } from '../dominio/categorias';
-import { NOMBRE_MONEDA, formatearMonto, nombreDia } from '../dominio/formato';
+import { NOMBRE_MONEDA, conMayuscula, formatearMonto, nombreDia } from '../dominio/formato';
 import { FUENTES, MEDIOS, fuenteDe, opcionesPresentes, type Fuente } from '../dominio/origen';
 import { filtrar, resumir, type Filtros } from '../dominio/resumen';
 import type { Medio } from '../parsers/tipos';
@@ -48,7 +48,7 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
                 <option value="">Moneda</option>
                 {monedas.map((m) => (
                   <option key={m} value={m}>
-                    {NOMBRE_MONEDA[m]}
+                    {conMayuscula(NOMBRE_MONEDA[m])}
                   </option>
                 ))}
               </select>
@@ -93,7 +93,7 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
         <div className="totales">
           {MONEDAS.filter((m) => resumen[m]).map((m) => (
             <div key={m}>
-              <small>Total en {NOMBRE_MONEDA[m].toLowerCase()}</small>
+              <small>Total en {NOMBRE_MONEDA[m]}</small>
               <strong>{formatearMonto(resumen[m]!.total, m)}</strong>
             </div>
           ))}

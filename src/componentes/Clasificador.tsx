@@ -68,8 +68,8 @@ export function Clasificador({ pendientes, categorias, alCerrar }: Props) {
           </label>
         )}
         <div className="acciones">
-          <button onClick={alCerrar}>Ahora no</button>
-          <button onClick={saltar}>Saltar</button>
+          <button onClick={alCerrar}>Cerrar</button>
+          <button onClick={saltar}>No sé, el siguiente</button>
           <button className="principal" disabled={!categoriaId} onClick={guardar}>
             Guardar
           </button>

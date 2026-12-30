@@ -42,8 +42,10 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
   const deOtras = chicas.reduce((suma, f) => suma + f.centavos, 0);
   // Una sola categoría chica no se esconde detrás de "Otras 1": entra como una más
   const enMosaico = chicas.length === 1 ? filas : grandes;
-  const items = enMosaico.map((f) => ({ clave: f.clave, valor: f.centavos }));
-  if (chicas.length > 1) items.push({ clave: CLAVE_OTRAS, valor: deOtras });
+  // Ninguna tesela baja del tamaño mínimo: con una categoría enorme, el resto quedaba en una franja ilegible
+  const piso = total * PARTE_MINIMA;
+  const items = enMosaico.map((f) => ({ clave: f.clave, valor: Math.max(f.centavos, piso) }));
+  if (chicas.length > 1) items.push({ clave: CLAVE_OTRAS, valor: Math.max(deOtras, piso) });
   const teselas = mosaico(items, PROPORCION);
   const abierta = filas.find((f) => f.clave === elegida);
 
@@ -81,9 +83,9 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
               if (t.clave === CLAVE_OTRAS) {
                 return (
                   <div className="tesela-caja" key={t.clave} style={estilo}>
-                    <button className={`tesela otras ${chica}`} onClick={() => setEnLista(true)}>
-                      <strong>Otras {chicas.length}</strong>
-                      <span className="numero">{monto(deOtras)}</span>
+                    <button className={`tesela otras ${chica}`} aria-label={`Otras ${chicas.length} categorías: ${monto(deOtras)}. Ver como lista`} onClick={() => setEnLista(true)}>
+                      <strong>{mini ? `+${chicas.length}` : `Otras ${chicas.length}`}</strong>
+                      {!mini && <span className="numero">{monto(deOtras)}</span>}
                     </button>
                   </div>
                 );
@@ -93,7 +95,7 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
               return (
                 <div className="tesela-caja" key={t.clave} style={estilo}>
                   <button
-                    className={`tesela ${chica}`}
+                    className={`tesela ${chica} ${fila.clave ? '' : 'neutra'}`}
                     style={conColor(a.color)}
                     aria-pressed={fila.clave === elegida}
                     aria-label={`${a.nombre}: ${monto(fila.centavos)}, ${porcentaje(fila.centavos, total)} % del total`}

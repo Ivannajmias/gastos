@@ -17,6 +17,8 @@ export interface Panorama {
   /** Día hasta el que se compara cuando el mes está en curso; null = mes completo. */
   corte: number | null;
   categorias: FilaPanorama[];
+  /** Categorías con gastos el mes anterior y ninguno en este: no van al mosaico, pero cuentan como baja. */
+  cayeron: FilaPanorama[];
   /** Centavos gastados cada día del mes; el índice 0 es el día 1. */
   dias: number[];
   /** Lo mismo para el mes anterior, completo. */
@@ -52,6 +54,9 @@ export function panorama(actuales: Gasto[], previos: Gasto[], categorias: Catego
       ...fila,
       anterior: antes?.porCategoria.find((a) => a.clave === fila.clave)?.centavos ?? 0,
     })),
+    cayeron: (antes?.porCategoria ?? [])
+      .filter((a) => !ahora?.porCategoria.some((fila) => fila.clave === a.clave))
+      .map((a) => ({ ...a, centavos: 0, anterior: a.centavos })),
     dias: porDia(delMes, 0),
     diasAnteriores: porDia(previos.filter((g) => g.moneda === moneda), 1),
     cantidad: delMes.length,
@@ -111,7 +116,7 @@ export interface PanoramaAnual {
   categorias: FilaPanorama[];
   /** Centavos gastados cada mes; el índice 0 es enero. */
   meses: number[];
-  /** Meses sobre los que se promedia: los transcurridos si el año está en curso. */
+  /** Meses sobre los que se promedia: desde el primero con gastos hasta el último transcurrido. */
   mesesContados: number;
   promedioMensual: number;
   cantidad: number;
@@ -137,7 +142,10 @@ export function panoramaAnual(actuales: Gasto[], previos: Gasto[], categorias: C
   const meses: number[] = new Array(MESES_DEL_ANIO).fill(0);
   for (const g of delAnio) meses[mesDe(g)] += g.centavos;
   const total = ahora?.total ?? 0;
-  const mesesContados = enCurso ? Number(hoy.slice(5, 7)) : MESES_DEL_ANIO;
+  // Quien empezó a anotar en octubre no gastó "cero" de enero a setiembre: esos meses no entran en el promedio
+  const primero = meses.findIndex((centavos) => centavos > 0);
+  const transcurridos = enCurso ? Number(hoy.slice(5, 7)) : MESES_DEL_ANIO;
+  const mesesContados = Math.max(1, transcurridos - Math.max(primero, 0));
 
   const porId = new Map(categorias.map((c) => [c.id, c]));
   const raiz = (g: Gasto) => {

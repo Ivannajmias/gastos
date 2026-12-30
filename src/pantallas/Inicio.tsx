@@ -45,7 +45,7 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
   const mayorDia = Math.max(...p.dias);
   const diaMasCaro = p.dias.indexOf(mayorDia);
   const fechaDe = (indice: number) => `${mes}-${String(indice + 1).padStart(2, '0')}`;
-  const { suba, baja } = mayoresCambios(p.categorias);
+  const { suba, baja } = mayoresCambios([...p.categorias, ...p.cayeron]);
   const cierre = proyeccion(p);
 
   return (

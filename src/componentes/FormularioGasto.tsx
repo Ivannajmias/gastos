@@ -1,12 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { MONEDAS, db, nuevoId, type Categoria, type Gasto, type Moneda, type Regla, borrarGastos } from '../db';
 import { categoriaPorRegla, etiqueta, normalizar } from '../dominio/categorias';
-import { NOMBRE_MONEDA, SIMBOLO, hoy, montoEditable } from '../dominio/formato';
-import { aCentavos } from '../parsers/texto';
+import { NOMBRE_MONEDA, SIMBOLO, conMayuscula, hoy, leerMonto, montoEditable } from '../dominio/formato';
 import { ChipsCategoria } from './ChipsCategoria';
 import { Hoja } from './Hoja';
-
-const CLAVE_MONEDA = 'ultimaMoneda';
 
 interface Props {
   /** null = gasto nuevo, cargado a mano. */
@@ -19,7 +16,7 @@ interface Props {
 /** Hoja para cargar o editar un gasto. Al corregir la categoría de uno existente, ofrece crear la regla. */
 export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) {
   const [monto, setMonto] = useState(gasto ? montoEditable(gasto.centavos) : '');
-  const [moneda, setMoneda] = useState<Moneda>(gasto?.moneda ?? (localStorage.getItem(CLAVE_MONEDA) as Moneda | null) ?? 'UYU');
+  const [moneda, setMoneda] = useState<Moneda>(gasto?.moneda ?? MONEDAS[0]);
   const [categoriaId, setCategoriaId] = useState(gasto?.categoriaId ?? null);
   const [categoriaAMano, setCategoriaAMano] = useState(!!gasto);
   const [nota, setNota] = useState(gasto?.nota ?? '');
@@ -34,8 +31,9 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
 
   async function guardar(evento: FormEvent) {
     evento.preventDefault();
-    const centavos = aCentavos(monto.trim());
-    if (!centavos || !fecha) return setError('Poné un monto y una fecha válidos.');
+    const centavos = leerMonto(monto);
+    if (!centavos) return setError('Revisá el monto. Escribilo así: 250 o 1.250,50 (la coma separa los centavos).');
+    if (!fecha) return setError('Elegí la fecha del gasto.');
     await db.gastos.put({
       id: gasto?.id ?? nuevoId(),
       origen: gasto?.origen ?? 'efectivo',
@@ -46,7 +44,6 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
       nota: nota.trim(),
       actualizado: Date.now(),
     });
-    localStorage.setItem(CLAVE_MONEDA, moneda);
     const corrigio = gasto && categoriaId && categoriaId !== gasto.categoriaId;
     if (corrigio && nota.trim() && categoriaPorRegla(nota, reglas) !== categoriaId) return setTextoRegla(nota.trim());
     alCerrar();
@@ -62,6 +59,12 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
     alCerrar();
   }
 
+  /** Tocar afuera cierra la hoja; si ya había algo escrito, pregunta antes de perderlo. */
+  function cerrarDesdeAfuera() {
+    const escribio = monto !== (gasto ? montoEditable(gasto.centavos) : '') || nota !== (gasto?.nota ?? '');
+    if (!escribio || confirm('¿Salir sin guardar? Se pierde lo que escribiste.')) alCerrar();
+  }
+
   async function eliminar() {
     if (!confirm('¿Eliminar este gasto?')) return;
     await borrarGastos([gasto!.id]);
@@ -69,22 +72,22 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
   }
 
   return (
-    <Hoja alCerrar={alCerrar}>
+    <Hoja alCerrar={textoRegla === null ? cerrarDesdeAfuera : alCerrar}>
         {textoRegla !== null ? (
           <form onSubmit={crearRegla}>
-            <h2>¿Crear una regla?</h2>
+            <h2>¿Lo recuerdo para la próxima?</h2>
             <p className="ayuda">
-              Los próximos gastos que tengan este texto van a quedar en <strong>{etiqueta(categoriaId, categorias)}</strong>.
+              Así los próximos gastos que digan esto quedan solos en <strong>{etiqueta(categoriaId, categorias)}</strong>.
             </p>
             <label>
-              Texto a buscar
+              Cuando el gasto diga
               <input value={textoRegla} onChange={(e) => setTextoRegla(e.target.value)} />
             </label>
             <div className="acciones">
               <button type="button" onClick={alCerrar}>
                 No, gracias
               </button>
-              <button className="principal">Crear regla</button>
+              <button className="principal">Sí, recordar</button>
             </div>
           </form>
         ) : (
@@ -97,11 +100,14 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
                 placeholder="0,00"
                 autoFocus={!gasto}
                 value={monto}
-                onChange={(e) => setMonto(e.target.value)}
+                onChange={(e) => {
+                  setMonto(e.target.value);
+                  setError('');
+                }}
               />
               <div className="segmentos" role="group" aria-label="Moneda">
                 {MONEDAS.map((m) => (
-                  <button type="button" key={m} aria-pressed={m === moneda} aria-label={NOMBRE_MONEDA[m]} onClick={() => setMoneda(m)}>
+                  <button type="button" key={m} aria-pressed={m === moneda} aria-label={conMayuscula(NOMBRE_MONEDA[m])} onClick={() => setMoneda(m)}>
                     {SIMBOLO[m]}
                   </button>
                 ))}

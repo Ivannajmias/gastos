@@ -6,7 +6,7 @@ import { mosaico } from './mosaico';
 import type { Categoria, Gasto, Regla } from '../db';
 import { FILTRO_SIN_CATEGORIA, convieneRecordar, arbol, aspecto, categoriaPorRegla, etiqueta } from './categorias';
 import { mayoresCambios, panorama, promedioDiario, proyeccion, variacion } from './panorama';
-import { formatearMonto, formatearRedondo, montoEditable, moverMes, nombreMes } from './formato';
+import { formatearMonto, formatearRedondo, leerMonto, montoEditable, moverMes, nombreMes } from './formato';
 import { aCsv, armarRespaldo, leerRespaldo } from './respaldo';
 import { FUENTES, fuenteDe, opcionesPresentes } from './origen';
 import { FILTROS_VACIOS, filtrar, resumir } from './resumen';
@@ -262,6 +262,9 @@ describe('panorama anual', () => {
     expect(p.mayor?.nota).toBe('Pasaje');
   });
   it('año terminado: compara contra el anterior completo y promedia doce meses', () => {
+    // Quien empezó a anotar en octubre promedia sobre tres meses, no sobre doce
+    const tardio = [gasto({ fecha: '2026-10-05', centavos: 3000 }), gasto({ fecha: '2026-12-01', centavos: 6000 })];
+    expect(panoramaAnual(tardio, [], [], 'UYU', '2026', '2026-12-30')).toMatchObject({ mesesContados: 3, promedioMensual: 3000 });
     expect(panoramaAnual(ACTUALES, PREVIOS, [], 'UYU', '2026', '2027-02-01')).toMatchObject({ anterior: 11000, enCurso: false, mesesContados: 12, promedioMensual: 667 });
   });
   it('no mezcla monedas', () => {
@@ -303,5 +306,37 @@ describe('mosaico', () => {
   });
   it('un solo ítem ocupa todo; los de valor cero no aparecen', () => {
     expect(mosaico([{ clave: 'a', valor: 10 }, { clave: 'b', valor: 0 }], 1)).toEqual([{ clave: 'a', x: 0, y: 0, ancho: 100, alto: 100 }]);
+  });
+});
+
+describe('leerMonto', () => {
+  it.each([
+    ['1250', 125000],
+    ['1250,5', 125050],
+    ['1250.50', 125050],
+    ['1.250,50', 125050],
+    ['1.234', 123400],
+    [' 12,05 ', 1205],
+  ])('lee %s', (texto, centavos) => expect(leerMonto(texto)).toBe(centavos));
+
+  it.each(['10,999', '1,234.56', '12.5.3', '0', '-50', 'abc12x', '', '99999999999999999999'])('rechaza %s en vez de adivinar', (texto) =>
+    expect(leerMonto(texto)).toBeNull(),
+  );
+});
+
+describe('panorama: categorías que cayeron a cero', () => {
+  it('cuentan como la mayor baja aunque este mes no tengan gastos', () => {
+    const categorias = [
+      { id: 'compras', nombre: 'Compras', padreId: null },
+      { id: 'super', nombre: 'Super', padreId: null },
+    ] as Categoria[];
+    const base = { id: 'x', moneda: 'UYU', origen: 'efectivo', nota: '', actualizado: 0 } as Gasto;
+    const actuales = [{ ...base, fecha: '2026-11-05', centavos: 3000, categoriaId: 'super' }];
+    const previos = [
+      { ...base, fecha: '2026-10-05', centavos: 5000, categoriaId: 'super' },
+      { ...base, fecha: '2026-10-06', centavos: 90000, categoriaId: 'compras' },
+    ];
+    const p = panorama(actuales, previos, categorias, 'UYU', '2026-11', '2026-12-30');
+    expect(mayoresCambios([...p.categorias, ...p.cayeron]).baja).toMatchObject({ clave: 'compras', centavos: 0, anterior: 90000 });
   });
 });

@@ -28,6 +28,13 @@
   --tinte-tesela: 48%;
   /* Texto sobre una tesela o una insignia de color */
   --sobre-tesela: var(--texto);
+  /* Escala tipográfica: seis tamaños, cada uno 1,2 a 1,3 veces el anterior. Los montos grandes usan clamp aparte */
+  --letra-xs: 0.78rem;
+  --letra-sm: 0.875rem;
+  --letra-base: 1rem;
+  --letra-md: 1.125rem;
+  --letra-lg: 1.375rem;
+  --letra-xl: 1.75rem;
   --radio: 14px;
   --radio-lg: 22px;
   --font-display: 'Bricolage Grotesque Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -105,7 +112,7 @@ ul {
 small,
 .ayuda {
   color: var(--tenue);
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .numero {
@@ -186,7 +193,7 @@ textarea {
 }
 
 .barra h1 {
-  font-size: 1.15rem;
+  font-size: var(--letra-md);
   text-align: center;
   line-height: 44px;
 }
@@ -202,7 +209,7 @@ textarea {
 }
 
 .mes button {
-  font-size: 1.5rem;
+  font-size: var(--letra-lg);
   padding: 0;
 }
 
@@ -249,7 +256,7 @@ main {
   border: 0;
   background: var(--acento);
   color: var(--sobre-acento);
-  font-size: 2rem;
+  font-size: var(--letra-xl);
   font-weight: 400;
   line-height: 1;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
@@ -281,7 +288,7 @@ main {
 
 .filtros select {
   padding: 0 8px;
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
 }
 
 .totales {
@@ -294,12 +301,12 @@ main {
 }
 
 .totales strong {
-  font-size: 1.35rem;
+  font-size: var(--letra-lg);
   font-variant-numeric: tabular-nums;
 }
 
 .dia {
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
   font-weight: 600;
   color: var(--tenue);
   margin: 0 4px 6px;
@@ -345,7 +352,7 @@ main {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 1.25rem;
+  font-size: var(--letra-md);
   background: color-mix(in srgb, var(--color) 22%, transparent);
 }
 
@@ -377,7 +384,7 @@ main {
 .heroe small {
   color: inherit;
   opacity: 0.85;
-  font-size: 0.95rem;
+  font-size: var(--letra-sm);
 }
 
 .heroe .total {
@@ -393,7 +400,7 @@ main {
   padding: 6px 12px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.16);
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
   font-weight: 600;
 }
 
@@ -404,7 +411,7 @@ main {
 }
 
 .bloque h2 {
-  font-size: 1.1rem;
+  font-size: var(--letra-md);
 }
 
 .dona {
@@ -434,12 +441,12 @@ main {
 }
 
 .dona-centro strong {
-  font-size: 1.7rem;
+  font-size: var(--letra-xl);
   line-height: 1.1;
 }
 
 .dona-emoji {
-  font-size: 1.5rem;
+  font-size: var(--letra-lg);
 }
 
 .categorias {
@@ -492,7 +499,7 @@ main {
   gap: 8px;
   margin: 0 0 10px 52px;
   color: var(--tenue);
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
 }
 
 .detalle button {
@@ -554,7 +561,7 @@ main {
 .leyenda {
   display: flex;
   gap: 16px;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
   color: var(--tenue);
 }
 
@@ -583,7 +590,7 @@ main {
   margin-top: -10px;
   padding: 0 4px;
   color: var(--tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-xs);
 }
 
 .capital {
@@ -605,7 +612,7 @@ main {
 }
 
 .hallazgos li > span:first-child {
-  font-size: 1.3rem;
+  font-size: var(--letra-lg);
 }
 
 /* Bandeja de gastos sin categoría */
@@ -622,7 +629,7 @@ main {
 }
 
 .aviso > span:first-child {
-  font-size: 1.5rem;
+  font-size: var(--letra-lg);
 }
 
 .aviso > span:nth-child(2) {
@@ -644,7 +651,7 @@ main {
 }
 
 .pendiente strong {
-  font-size: 1.8rem;
+  font-size: var(--letra-xl);
 }
 
 .recordar {
@@ -680,18 +687,18 @@ button:disabled {
   min-height: 40px;
   border-radius: 999px;
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: var(--letra-sm);
 }
 
 .chip.chico {
   min-height: 36px;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .chip.emoji {
   width: 44px;
   padding: 0;
-  font-size: 1.2rem;
+  font-size: var(--letra-md);
 }
 
 .chip[aria-pressed='true'] {
@@ -716,7 +723,7 @@ button:disabled {
 .campo {
   display: grid;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
   color: var(--tenue);
 }
 
@@ -730,7 +737,7 @@ button:disabled {
 }
 
 .editor h3 {
-  font-size: 1rem;
+  font-size: var(--letra-base);
   margin-top: 8px;
 }
 
@@ -752,11 +759,11 @@ button:disabled {
 
 .ajuste h2,
 .hoja h2 {
-  font-size: 1.05rem;
+  font-size: var(--letra-base);
 }
 
 .ajuste h3 {
-  font-size: 0.95rem;
+  font-size: var(--letra-sm);
   margin-top: 8px;
 }
 
@@ -836,12 +843,12 @@ form.fila {
 .hoja label {
   display: grid;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
   color: var(--tenue);
 }
 
 .hoja label > * {
-  font-size: 1rem;
+  font-size: var(--letra-base);
   color: var(--texto);
 }
 
@@ -851,7 +858,7 @@ form.fila {
 }
 
 .monto input {
-  font-size: 1.75rem;
+  font-size: var(--letra-xl);
   font-weight: 700;
   min-height: 56px;
   font-variant-numeric: tabular-nums;
@@ -900,7 +907,7 @@ form.fila {
 .periodo button {
   min-height: 32px;
   padding: 0 18px;
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
 }
 
 .meses {
@@ -959,14 +966,14 @@ h2,
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 1.4rem;
+  font-size: var(--letra-lg);
   line-height: 44px;
   text-align: left;
 }
 
 .titulo-periodo .anio {
   font-family: system-ui, sans-serif;
-  font-size: 1rem;
+  font-size: var(--letra-base);
   font-weight: 400;
   color: var(--tenue);
 }
@@ -987,7 +994,7 @@ h2,
   border: 0;
   border-radius: 50%;
   background: none;
-  font-size: 1.6rem;
+  font-size: var(--letra-xl);
   font-weight: 400;
 }
 
@@ -1016,7 +1023,7 @@ main {
 .delta {
   padding: 6px 12px;
   border-radius: 999px;
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
   font-weight: 600;
   background: var(--superficie-2);
 }
@@ -1069,7 +1076,7 @@ main {
   background: none;
   padding: 0;
   color: var(--tenue);
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
   font-weight: 400;
   text-align: left;
 }
@@ -1109,12 +1116,12 @@ main {
 }
 
 .seccion h2 {
-  font-size: 1.4rem;
+  font-size: var(--letra-lg);
   line-height: 1.25;
 }
 
 .seccion h3 {
-  font-size: 1.05rem;
+  font-size: var(--letra-base);
   font-weight: 600;
 }
 
@@ -1169,7 +1176,7 @@ main {
 
 .tesela-nombre {
   margin-bottom: auto;
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1179,7 +1186,7 @@ main {
 
 .tesela strong {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--letra-md);
   line-height: 1.1;
 }
 
@@ -1201,12 +1208,12 @@ main {
 
 .tesela.otras strong {
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .tesela.chica strong {
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
 }
 
 .tesela.chica small {
@@ -1214,7 +1221,7 @@ main {
 }
 
 .tesela.chica .tesela-nombre {
-  font-size: 0.8rem;
+  font-size: var(--letra-xs);
 }
 
 .abierta {
@@ -1228,7 +1235,7 @@ main {
   display: grid;
   gap: 8px;
   color: var(--tenue);
-  font-size: 0.9rem;
+  font-size: var(--letra-sm);
 }
 
 .detalle-categoria button {
@@ -1297,7 +1304,7 @@ main {
   border-radius: 6px;
   background: none;
   color: var(--tenue);
-  font-size: 0.75rem;
+  font-size: var(--letra-xs);
 }
 
 .barra-mes {
@@ -1438,7 +1445,7 @@ main {
 
 .evolucion .iniciales {
   color: var(--tenue);
-  font-size: 0.75rem;
+  font-size: var(--letra-xs);
   text-align: center;
 }
 
@@ -1527,7 +1534,7 @@ main {
 }
 
 .barra .titulo-periodo h1 {
-  font-size: 1.2rem;
+  font-size: var(--letra-md);
   line-height: 40px;
 }
 
@@ -1575,7 +1582,7 @@ main {
 
 .tesela.chica .tesela-emoji {
   flex: none;
-  font-size: 1.1rem;
+  font-size: var(--letra-md);
 }
 
 .tesela.mini .tesela-nombre {
@@ -1628,7 +1635,7 @@ main {
   border-radius: 12px;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--letra-md);
   font-weight: 700;
 }
 
@@ -1638,7 +1645,7 @@ main {
   border-radius: 999px;
   background: var(--acento);
   color: var(--sobre-acento);
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
   font-weight: 600;
 }
 
@@ -1660,7 +1667,7 @@ main {
 
 .guia-cabeza h2 {
   flex: 1;
-  font-size: 1.3rem;
+  font-size: var(--letra-lg);
 }
 
 .guia-progreso {
@@ -1681,7 +1688,7 @@ main {
 
 .guia h3 {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--letra-md);
 }
 
 .guia-cuerpo {
@@ -1766,15 +1773,71 @@ main {
 }
 
 /* Una tesela mínima con lugar muestra también su porcentaje, para que no quede solo el emoji */
-@container (min-height: 54px) {
+@container (min-height: 54px) and (min-width: 44px) {
   .tesela.mini small {
     display: block;
-    font-size: 0.75rem;
+    white-space: nowrap;
+    font-size: var(--letra-xs);
     font-weight: 600;
   }
 }
 
-/* Insignias: texto oscuro, que contrasta con todos sus colores */
+/* Insignias: texto oscuro, que contrasta con casi todos sus colores; la excepción la marca cada servicio */
 .insignia {
-  color: #17120f;
+  color: var(--sobre-tesela);
+}
+
+/* ===== Cuarta revisión: correcciones de la prueba con usuarios ===== */
+/* "Sin categoría" es neutra como "Otras": su gris a color pleno dejaba el texto ilegible en oscuro */
+.tesela.neutra {
+  background: var(--superficie-2);
+}
+
+.tesela.neutra,
+.tesela.neutra small {
+  color: var(--texto);
+}
+
+/* El anillo de la tesela elegida va del color de su texto, que siempre contrasta con su fondo */
+.tesela[aria-pressed='true'] {
+  outline-color: var(--sobre-tesela);
+}
+
+.tesela.neutra[aria-pressed='true'] {
+  outline-color: var(--texto);
+}
+
+.tesela.otras.mini strong {
+  display: block;
+}
+
+/* Con pocos renglones la página no se estira, y el último queda libre del botón + */
+main {
+  align-content: start;
+  padding-bottom: 88px;
+}
+
+/* Vidrio en capas: las barras fijas dejan ver, desenfocado, lo que pasa por detrás */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .barra,
+  .pestanas {
+    background: color-mix(in srgb, var(--fondo) 74%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
+  }
+
+  .pestanas {
+    border-top-color: color-mix(in srgb, var(--borde) 60%, transparent);
+  }
+
+  /* Detrás de una hoja, la pantalla se desenfoca apenas: la hoja queda en una capa más cercana */
+  .fondo {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* "$" es un solo carácter: sin ancho mínimo el botón quedaba más angosto que un dedo */
+.monto .segmentos button {
+  min-width: 48px;
 }

@@ -11,15 +11,19 @@ interface Props {
 const ENLACE_GUIA = 'https://github.com/Ivannajmias/gastos/blob/main/INSTALACION.md';
 const ENLACE_SPLITWISE = 'https://secure.splitwise.com/apps';
 
-/** Lo que se puede conectar. La sigla y el color arman una insignia propia: no se usan los logos de las marcas. */
-const SERVICIOS = {
+/**
+ * Lo que se puede conectar. La sigla y el color arman una insignia propia: no se usan los logos de las marcas.
+ * `sobre` es el color de la sigla cuando el texto oscuro de siempre no contrasta con el fondo.
+ */
+type Servicio = 'itau' | 'santander' | 'splitwise' | 'avisos' | 'planilla';
+
+const SERVICIOS: Record<Servicio, { nombre: string; sigla: string; color: string; sobre?: string; detalle: string }> = {
   itau: { nombre: 'Itaú', sigla: 'it', color: '#ec7000', detalle: 'Tarjeta y transferencias' },
-  santander: { nombre: 'Santander', sigla: 'S', color: '#ff6b6b', detalle: 'Tarjeta y transferencias' },
+  santander: { nombre: 'Santander', sigla: 'S', color: '#ec0000', sobre: '#ffffff', detalle: 'Tarjeta y transferencias' },
   splitwise: { nombre: 'Splitwise', sigla: 'sw', color: '#1cc29f', detalle: 'Solo tu parte de lo compartido' },
   avisos: { nombre: 'Notificaciones', sigla: '🔔', color: '#a08cf7', detalle: 'Cuando llega un gasto sin categoría' },
   planilla: { nombre: 'Tu planilla', sigla: '▦', color: '#3dbb6f', detalle: 'Donde se guarda la copia de todo' },
 };
-type Servicio = keyof typeof SERVICIOS;
 const BANCOS: Servicio[] = ['itau', 'santander'];
 
 const hora = new Intl.DateTimeFormat('es-UY', { dateStyle: 'short', timeStyle: 'short' });
@@ -31,7 +35,7 @@ interface Paso {
 
 function Insignia({ servicio }: { servicio: Servicio }) {
   return (
-    <span className="insignia" style={{ background: SERVICIOS[servicio].color }} aria-hidden="true">
+    <span className="insignia" style={{ background: SERVICIOS[servicio].color, color: SERVICIOS[servicio].sobre }} aria-hidden="true">
       {SERVICIOS[servicio].sigla}
     </span>
   );

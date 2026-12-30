@@ -9,7 +9,10 @@ interface Props {
   alCambiar: (id: string | null) => void;
 }
 
-/** Elegir categoría tocando. Las subcategorías se abren pegadas a la categoría elegida, no al final de la lista. */
+/**
+ * Elegir categoría tocando. Las subcategorías se abren pegadas a la categoría elegida, no al final de la lista.
+ * Tocar la categoría que ya está elegida no la saca: muchas veces la eligió la app sola y el toque es para confirmarla.
+ */
 export function ChipsCategoria({ valor, categorias, alCambiar }: Props) {
   const raizId = categorias.find((c) => c.id === valor)?.padreId ?? valor;
 
@@ -22,7 +25,7 @@ export function ChipsCategoria({ valor, categorias, alCambiar }: Props) {
             className="chip"
             style={conColor(categoria.color ?? 0)}
             aria-pressed={categoria.id === raizId}
-            onClick={() => alCambiar(categoria.id === raizId ? null : categoria.id)}
+            onClick={() => categoria.id !== raizId && alCambiar(categoria.id)}
           >
             {categoria.emoji || EMOJI_GENERICO} {categoria.nombre}
           </button>

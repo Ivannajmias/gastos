@@ -103,7 +103,7 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
                 <Icono aspecto={aspecto(rama.categoria.id, categorias)} />
                 <span className="gasto-centro">
                   <strong>{rama.categoria.nombre}</strong>
-                  <small>{[...rama.hijos.map((h) => h.nombre), `${reglasDe(rama).length} textos automáticos`].join(' · ')}</small>
+                  <small>{[...rama.hijos.map((h) => h.nombre), reglasDe(rama).length === 1 ? '1 texto automático' : `${reglasDe(rama).length} textos automáticos`].join(' · ')}</small>
                 </span>
                 <span aria-hidden="true">›</span>
               </button>
