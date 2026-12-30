@@ -1,0 +1,59 @@
+// Lo que viaja entre la app y el Apps Script de cada persona. Lo usan los dos lados.
+import type { Banco, Moneda } from './parsers/tipos';
+
+/** Antepuesto al código de vinculación, para reconocerlo y versionarlo. */
+export const PREFIJO_CODIGO = 'GASTOS1.';
+/** Antepuesto al id de Gmail para formar el id del gasto. */
+export const PREFIJO_MAIL = 'mail:';
+/** Antepuesto al id de Splitwise para formar el id del gasto. */
+export const PREFIJO_SPLITWISE = 'sw:';
+
+/** Lo que va codificado en base64 dentro del código de vinculación. */
+export interface DatosCodigo {
+  /** URL de la web app, termina en /exec. */
+  u: string;
+  /** Token secreto. */
+  t: string;
+}
+
+export interface GastoRemoto {
+  id: string;
+  /** AAAA-MM-DD en hora de Uruguay. */
+  fecha: string;
+  centavos: number;
+  moneda: Moneda;
+  origen: 'banco' | 'splitwise';
+  nota: string;
+  /** Milisegundos; sirve de cursor para pedir solo lo nuevo. */
+  actualizado: number;
+  borrado: boolean;
+  /** Solo Splitwise: lo que la persona puso de su bolsillo. Sirve para encontrar el mismo gasto en el banco. */
+  pagado?: number;
+}
+
+export interface MailParaRevisar {
+  id: string;
+  fecha: string;
+  banco: Banco | 'splitwise';
+  asunto: string;
+  motivo: string;
+}
+
+export interface Pedido {
+  token: string;
+  accion: 'sincronizar' | 'restaurar' | 'splitwise' | 'avisos';
+  /** Cursor: solo se devuelven gastos con `actualizado` mayor. */
+  desde?: number;
+  /** Copia de seguridad completa en JSON, para guardar en la planilla. */
+  copia?: string;
+  /** Con accion 'splitwise': la clave de la API para conectar, o vacío para desconectar. */
+  clave?: string;
+  /** Con accion 'avisos': adónde mandar las notificaciones de este celular, o vacío para apagarlas. */
+  suscripcion?: string;
+  /** Con accion 'avisos': la URL de la app, que identifica a quien envía las notificaciones. */
+  app?: string;
+}
+
+export type Respuesta =
+  | { ok: true; gastos: GastoRemoto[]; revisar: MailParaRevisar[]; cursor: number; splitwise: boolean; avisos: boolean; clavePush: string; aviso?: string; copia?: string }
+  | { ok: false; error: 'token' | 'pedido' | 'splitwise' };
