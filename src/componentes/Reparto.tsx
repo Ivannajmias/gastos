@@ -99,9 +99,10 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
                     aria-label={`${a.nombre}: ${monto(fila.centavos)}, ${porcentaje(fila.centavos, total)} % del total`}
                     onClick={() => setElegida(fila.clave === elegida ? null : fila.clave)}
                   >
-                    <span className="tesela-nombre">
-                      <span aria-hidden="true">{a.emoji}</span> <span className="tesela-texto">{a.nombre}</span>
+                    <span className="tesela-emoji" aria-hidden="true">
+                      {a.emoji}
                     </span>
+                    <span className="tesela-nombre">{a.nombre}</span>
                     <strong className="numero">{monto(fila.centavos)}</strong>
                     <small>{porcentaje(fila.centavos, total)} %</small>
                   </button>

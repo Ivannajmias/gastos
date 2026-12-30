@@ -1,9 +1,11 @@
 import { Icono } from '../componentes/Icono';
 import { SelectorCategoria } from '../componentes/SelectorCategoria';
-import { MONEDAS, ORIGENES, type Categoria, type Gasto, type Moneda, type Origen } from '../db';
+import { MONEDAS, type Categoria, type Gasto, type Moneda } from '../db';
 import { aspecto, etiqueta } from '../dominio/categorias';
 import { formatearMonto, nombreDia } from '../dominio/formato';
+import { FUENTES, MEDIOS, fuenteDe, opcionesPresentes, type Fuente } from '../dominio/origen';
 import { filtrar, resumir, type Filtros } from '../dominio/resumen';
+import type { Medio } from '../parsers/tipos';
 
 interface Props {
   gastos: Gasto[];
@@ -17,6 +19,15 @@ interface Props {
 export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alEditar }: Props) {
   const visibles = filtrar(gastos, filtros, categorias);
   const resumen = resumir(visibles, categorias);
+  // Cada filtro ofrece solo lo que hay en el período; con una sola opción no tiene sentido mostrarlo
+  const monedas = MONEDAS.filter((m) => m === filtros.moneda || gastos.some((g) => g.moneda === m));
+  const fuentes = opcionesPresentes(FUENTES, gastos.map(fuenteDe), filtros.origen);
+  const medios = opcionesPresentes(MEDIOS, gastos.map((g) => g.medio), filtros.medio);
+  const usadas = new Set<string | null>([...gastos.map((g) => g.categoriaId), filtros.categoriaId]);
+  const padres = new Set(categorias.filter((c) => usadas.has(c.id)).map((c) => c.padreId));
+  const conCategoria = categorias.filter((c) => usadas.has(c.id) || padres.has(c.id));
+  const haySinCategoria = gastos.some((g) => !categorias.some((c) => c.id === g.categoriaId));
+  const hayFiltros = monedas.length > 1 || fuentes.length > 1 || medios.length > 1 || conCategoria.length > 1 || !!filtros.categoriaId;
   const dias = new Map<string, Gasto[]>();
   for (const g of visibles) dias.set(g.fecha, [...(dias.get(g.fecha) ?? []), g]);
 
@@ -30,30 +41,48 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
           value={filtros.texto}
           onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
         />
-        <div>
-          <select aria-label="Moneda" value={filtros.moneda} onChange={(e) => setFiltros({ ...filtros, moneda: e.target.value as Moneda | '' })}>
-            <option value="">Moneda</option>
-            {MONEDAS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-          <select aria-label="Origen" value={filtros.origen} onChange={(e) => setFiltros({ ...filtros, origen: e.target.value as Origen | '' })}>
-            <option value="">Origen</option>
-            {Object.entries(ORIGENES).map(([valor, nombre]) => (
-              <option key={valor} value={valor}>
-                {nombre}
-              </option>
-            ))}
-          </select>
-          <SelectorCategoria
-            etiqueta="Categoría"
-            vacio="Categoría"
-            conSinCategoria
-            valor={filtros.categoriaId}
-            categorias={categorias}
-            alCambiar={(id) => setFiltros({ ...filtros, categoriaId: id ?? '' })}
-          />
-        </div>
+        {hayFiltros && (
+          <div>
+            {monedas.length > 1 && (
+              <select aria-label="Moneda" value={filtros.moneda} onChange={(e) => setFiltros({ ...filtros, moneda: e.target.value as Moneda | '' })}>
+                <option value="">Moneda</option>
+                {monedas.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            )}
+            {fuentes.length > 1 && (
+              <select aria-label="Origen" value={filtros.origen} onChange={(e) => setFiltros({ ...filtros, origen: e.target.value as Fuente | '' })}>
+                <option value="">Origen</option>
+                {fuentes.map(({ valor, nombre }) => (
+                  <option key={valor} value={valor}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            )}
+            {medios.length > 1 && (
+              <select aria-label="Método de pago" value={filtros.medio} onChange={(e) => setFiltros({ ...filtros, medio: e.target.value as Medio | '' })}>
+                <option value="">Método</option>
+                {medios.map(({ valor, nombre }) => (
+                  <option key={valor} value={valor}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            )}
+            {(conCategoria.length > 1 || filtros.categoriaId) && (
+              <SelectorCategoria
+                etiqueta="Categoría"
+                vacio="Categoría"
+                conSinCategoria={haySinCategoria}
+                valor={filtros.categoriaId}
+                categorias={conCategoria}
+                alCambiar={(id) => setFiltros({ ...filtros, categoriaId: id ?? '' })}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {visibles.length === 0 ? (
@@ -79,7 +108,7 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
                   <Icono aspecto={aspecto(g.categoriaId, categorias)} />
                   <span className="gasto-centro">
                     <strong>{g.nota || etiqueta(g.categoriaId, categorias)}</strong>
-                    <small>{etiqueta(g.categoriaId, categorias)}</small>
+                    <small>{[etiqueta(g.categoriaId, categorias), g.origen !== 'efectivo' && FUENTES[fuenteDe(g)], g.medio && MEDIOS[g.medio]].filter(Boolean).join(' · ')}</small>
                   </span>
                   <span className="numero">{formatearMonto(g.centavos, g.moneda)}</span>
                 </button>

@@ -1,4 +1,6 @@
-import type { Categoria, Gasto, Moneda, Origen } from '../db';
+import type { Categoria, Gasto, Moneda } from '../db';
+import type { Medio } from '../parsers/tipos';
+import { fuenteDe, type Fuente } from './origen';
 import { FILTRO_SIN_CATEGORIA, normalizar } from './categorias';
 
 export interface Fila {
@@ -17,11 +19,12 @@ export interface ResumenMoneda {
 export interface Filtros {
   texto: string;
   moneda: Moneda | '';
-  origen: Origen | '';
+  origen: Fuente | '';
+  medio: Medio | '';
   categoriaId: string;
 }
 
-export const FILTROS_VACIOS: Filtros = { texto: '', moneda: '', origen: '', categoriaId: '' };
+export const FILTROS_VACIOS: Filtros = { texto: '', moneda: '', origen: '', medio: '', categoriaId: '' };
 
 function sumar(filas: Fila[], clave: string, centavos: number): Fila {
   let fila = filas.find((f) => f.clave === clave);
@@ -62,7 +65,8 @@ export function filtrar(gastos: Gasto[], filtros: Filtros, categorias: Categoria
     .filter(
       (g) =>
         (!filtros.moneda || g.moneda === filtros.moneda) &&
-        (!filtros.origen || g.origen === filtros.origen) &&
+        (!filtros.origen || fuenteDe(g) === filtros.origen) &&
+        (!filtros.medio || g.medio === filtros.medio) &&
         (!filtros.categoriaId || coincideCategoria(g)) &&
         (!texto || normalizar(g.nota).includes(texto)),
     )

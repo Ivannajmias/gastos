@@ -1,5 +1,5 @@
 // Lo que viaja entre la app y el Apps Script de cada persona. Lo usan los dos lados.
-import type { Banco, Moneda } from './parsers/tipos';
+import type { Banco, Medio, Moneda } from './parsers/tipos';
 
 /** Antepuesto al código de vinculación, para reconocerlo y versionarlo. */
 export const PREFIJO_CODIGO = 'GASTOS1.';
@@ -27,6 +27,9 @@ export interface GastoRemoto {
   /** Milisegundos; sirve de cursor para pedir solo lo nuevo. */
   actualizado: number;
   borrado: boolean;
+  /** Solo gastos del banco: cuál fue y con qué se pagó. */
+  banco?: Banco;
+  medio?: Medio;
   /** Solo Splitwise: lo que la persona puso de su bolsillo. Sirve para encontrar el mismo gasto en el banco. */
   pagado?: number;
 }

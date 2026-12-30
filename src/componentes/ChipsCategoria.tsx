@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Categoria } from '../db';
 import { EMOJI_GENERICO, arbol } from '../dominio/categorias';
 import { conColor } from './Icono';
@@ -8,19 +9,16 @@ interface Props {
   alCambiar: (id: string | null) => void;
 }
 
-/** Elegir categoría tocando: una fila de categorías y, si la elegida tiene, otra de subcategorías. */
+/** Elegir categoría tocando. Las subcategorías se abren pegadas a la categoría elegida, no al final de la lista. */
 export function ChipsCategoria({ valor, categorias, alCambiar }: Props) {
-  const ramas = arbol(categorias);
   const raizId = categorias.find((c) => c.id === valor)?.padreId ?? valor;
-  const rama = ramas.find((r) => r.categoria.id === raizId);
 
   return (
-    <div className="grupo-chips">
-      <div className="chips" role="group" aria-label="Categoría">
-        {ramas.map(({ categoria }) => (
+    <div className="chips" role="group" aria-label="Categoría">
+      {arbol(categorias).map(({ categoria, hijos }) => (
+        <Fragment key={categoria.id}>
           <button
             type="button"
-            key={categoria.id}
             className="chip"
             style={conColor(categoria.color ?? 0)}
             aria-pressed={categoria.id === raizId}
@@ -28,24 +26,23 @@ export function ChipsCategoria({ valor, categorias, alCambiar }: Props) {
           >
             {categoria.emoji || EMOJI_GENERICO} {categoria.nombre}
           </button>
-        ))}
-      </div>
-      {rama && rama.hijos.length > 0 && (
-        <div className="chips" role="group" aria-label={`Subcategoría de ${rama.categoria.nombre}`}>
-          {rama.hijos.map((hijo) => (
-            <button
-              type="button"
-              key={hijo.id}
-              className="chip chico"
-              style={conColor(rama.categoria.color ?? 0)}
-              aria-pressed={hijo.id === valor}
-              onClick={() => alCambiar(hijo.id === valor ? rama.categoria.id : hijo.id)}
-            >
-              {hijo.nombre}
-            </button>
-          ))}
-        </div>
-      )}
+          {categoria.id === raizId && hijos.length > 0 && (
+            <div className="chips subchips" role="group" aria-label={`Subcategoría de ${categoria.nombre}`} style={conColor(categoria.color ?? 0)}>
+              {hijos.map((hijo) => (
+                <button
+                  type="button"
+                  key={hijo.id}
+                  className="chip chico"
+                  aria-pressed={hijo.id === valor}
+                  onClick={() => alCambiar(hijo.id === valor ? categoria.id : hijo.id)}
+                >
+                  {hijo.nombre}
+                </button>
+              ))}
+            </div>
+          )}
+        </Fragment>
+      ))}
     </div>
   );
 }

@@ -321,7 +321,7 @@ export function doPost(evento: GoogleAppsScript.Events.DoPost) {
 
   const desde = Number(pedido.desde) || 0;
   const gastos: GastoRemoto[] = filas(HOJA_GASTOS, COLUMNAS_GASTOS)
-    .map(([id, fecha, centavos, moneda, origen, nota, actualizado, borrado, , , , pagado]) => ({
+    .map(([id, fecha, centavos, moneda, origen, nota, actualizado, borrado, banco, medio, , pagado]) => ({
       id,
       fecha,
       centavos: Number(centavos),
@@ -330,6 +330,9 @@ export function doPost(evento: GoogleAppsScript.Events.DoPost) {
       nota,
       actualizado: Number(actualizado),
       borrado: borrado === SI,
+      // En las filas de Splitwise la columna banco dice "splitwise": ahí no hay banco que informar
+      banco: origen === 'banco' && banco ? (banco as GastoRemoto['banco']) : undefined,
+      medio: medio ? (medio as GastoRemoto['medio']) : undefined,
       pagado: Number(pagado) || undefined,
     }))
     .filter((g) => g.id && g.actualizado > desde);

@@ -8,6 +8,7 @@ import { FILTRO_SIN_CATEGORIA, convieneRecordar, arbol, aspecto, categoriaPorReg
 import { mayoresCambios, panorama, promedioDiario, proyeccion, variacion } from './panorama';
 import { formatearMonto, formatearRedondo, montoEditable, moverMes, nombreMes } from './formato';
 import { aCsv, armarRespaldo, leerRespaldo } from './respaldo';
+import { FUENTES, fuenteDe, opcionesPresentes } from './origen';
 import { FILTROS_VACIOS, filtrar, resumir } from './resumen';
 
 const CATEGORIAS: Categoria[] = [
@@ -116,6 +117,20 @@ describe('filtros', () => {
   it('por moneda y origen', () => {
     expect(ids({ moneda: 'USD' })).toEqual(['d']);
     expect(ids({ origen: 'banco' })).toEqual(['b']);
+  });
+
+  it('por banco y por método de pago', () => {
+    const delBanco = [gasto({ id: 'i', origen: 'banco', banco: 'itau', medio: 'credito' }), gasto({ id: 's', origen: 'banco', banco: 'santander', medio: 'debito' }), gasto({ id: 'm' })];
+    const de = (filtros: Partial<typeof FILTROS_VACIOS>) => filtrar(delBanco, { ...FILTROS_VACIOS, ...filtros }, CATEGORIAS).map((g) => g.id);
+    expect(de({ origen: 'itau' })).toEqual(['i']);
+    expect(de({ origen: 'efectivo' })).toEqual(['m']);
+    expect(de({ medio: 'debito' })).toEqual(['s']);
+  });
+
+  it('ofrece solo las opciones que tienen gastos, más la elegida', () => {
+    const fuentes = [gasto({ origen: 'banco', banco: 'itau' }), gasto({})].map(fuenteDe);
+    expect(opcionesPresentes(FUENTES, fuentes, '').map((o) => o.valor)).toEqual(['itau', 'efectivo']);
+    expect(opcionesPresentes(FUENTES, fuentes, 'splitwise').map((o) => o.valor)).toEqual(['itau', 'splitwise', 'efectivo']);
   });
   it('por texto sin tildes', () => expect(ids({ texto: 'INGLÉSA' })).toEqual(['a']));
 });

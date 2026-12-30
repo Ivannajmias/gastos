@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { COLORES, EMOJI_GENERICO, categoriaPorRegla } from './dominio/categorias';
-import type { Moneda } from './parsers/tipos';
+import type { Banco, Medio, Moneda } from './parsers/tipos';
 
 export type { Moneda };
 export type Origen = 'efectivo' | 'banco' | 'splitwise';
@@ -19,6 +19,9 @@ export interface Gasto {
   categoriaId: string | null;
   nota: string;
   actualizado: number;
+  /** Solo gastos del banco: cuál fue y con qué se pagó. */
+  banco?: Banco;
+  medio?: Medio;
   /** Solo Splitwise: lo que la persona puso de su bolsillo. */
   pagado?: number;
   /** Gasto del banco que es el mismo que este de Splitwise: no se cuenta ni se muestra. */

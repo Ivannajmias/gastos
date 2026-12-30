@@ -6,6 +6,7 @@ import { db, nuevoId, type Categoria, type Regla } from '../db';
 import { COLORES, EMOJI_GENERICO, arbol, aspecto } from '../dominio/categorias';
 import { hoy } from '../dominio/formato';
 import type { EstadoSincronizacion } from '../sincronizar';
+import { TEMAS, guardarTema, temaGuardado, type Tema } from '../tema';
 import { aCsv, armarRespaldo, leerRespaldo } from '../dominio/respaldo';
 
 const CATEGORIA_NUEVA = 'Categoría nueva';
@@ -32,10 +33,11 @@ async function entregarArchivo(nombre: string, contenido: string, tipo: string) 
   URL.revokeObjectURL(enlace.href);
 }
 
-/** Categorías, reglas y copia de seguridad. */
+/** Apariencia, categorías, copia de seguridad y, al final, las conexiones. */
 export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: Props) {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
+  const [tema, setTema] = useState(temaGuardado);
   const ramas = arbol(categorias);
   const editando = ramas.find((r) => r.categoria.id === editandoId);
   const reglasDe = (rama: (typeof ramas)[number]) => reglas.filter((r) => [rama.categoria, ...rama.hijos].some((c) => c.id === r.categoriaId));
@@ -72,7 +74,24 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
 
   return (
     <>
-      <Conexion estado={sincronizacion} alCambiar={alSincronizar} />
+      <section className="tarjeta ajuste">
+        <h2>Apariencia</h2>
+        <div className="segmentos ancho" role="group" aria-label="Tema">
+          {(Object.keys(TEMAS) as Tema[]).map((t) => (
+            <button
+              key={t}
+              aria-pressed={t === tema}
+              onClick={() => {
+                guardarTema(t);
+                setTema(t);
+              }}
+            >
+              {TEMAS[t]}
+            </button>
+          ))}
+        </div>
+        {tema === 'auto' && <p className="ayuda">Sigue al modo claro u oscuro de tu celular.</p>}
+      </section>
 
       <section className="tarjeta ajuste">
         <h2>Categorías</h2>
@@ -107,6 +126,9 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
         </div>
         {aviso && <p role="status">{aviso}</p>}
       </section>
+
+      {/* Al final: se configura una sola vez */}
+      <Conexion estado={sincronizacion} alCambiar={alSincronizar} />
 
       {editando && <EditorCategoria categoria={editando.categoria} hijos={editando.hijos} reglas={reglasDe(editando)} alCerrar={() => setEditandoId(null)} />}
     </>

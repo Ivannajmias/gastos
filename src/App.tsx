@@ -104,6 +104,9 @@ export default function App() {
           <h1>Ajustes</h1>
         ) : (
           <div className="encabezado">
+            <button className="redondo" aria-label={anual ? 'Año anterior' : 'Mes anterior'} onClick={() => mover(-1)}>
+              ‹
+            </button>
             <button className="titulo-periodo" aria-label={`Elegir período. Viendo ${anual ? anio : `${nombreMesCorto(mes)} de ${anio}`}`} onClick={() => setEligiendoPeriodo(true)}>
               <h1>
                 {!anual && <span className="capital">{nombreMesCorto(mes)}</span>}
@@ -112,9 +115,6 @@ export default function App() {
               <span className="chevron" aria-hidden="true">
                 ▾
               </span>
-            </button>
-            <button className="redondo" aria-label={anual ? 'Año anterior' : 'Mes anterior'} onClick={() => mover(-1)}>
-              ‹
             </button>
             <button className="redondo" aria-label={anual ? 'Año siguiente' : 'Mes siguiente'} disabled={esElUltimo} onClick={() => mover(1)}>
               ›
@@ -147,7 +147,10 @@ export default function App() {
 
       {pestana !== 'ajustes' && (
         <button className="agregar" aria-label="Agregar gasto" onClick={() => setEditando('nuevo')}>
-          +
+          {/* Dibujado y no un "+" de texto: la letra no queda centrada en el círculo */}
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
         </button>
       )}
 
