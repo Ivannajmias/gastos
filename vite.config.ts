@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 const COLOR_APP = '#0f766e';
 
 export default defineConfig({
-  // Rutas relativas: GitHub Pages sirve la app desde una subcarpeta
+  // Rutas relativas: la app funciona igual en la raíz de un dominio o en una subcarpeta
   base: './',
   plugins: [
     react(),

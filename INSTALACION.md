@@ -88,14 +88,14 @@ Si lo perdés, lo volvés a ver en **Gastos > Ver código de vinculación**.
 
 ### iPhone
 
-1. Abrí **Safari** (tiene que ser Safari) y entrá a: https://ivannajmias.github.io/gastos/
+1. Abrí **Safari** (tiene que ser Safari) y entrá a: https://gastos-ivan.pages.dev/
 2. Tocá el botón **Compartir** (el cuadrado con la flecha hacia arriba).
 3. Bajá y elegí **Agregar a inicio**. Confirmá con **Agregar**.
 4. Cerrá Safari. De ahora en más, abrí la app **siempre desde el ícono "Gastos"** de la pantalla de inicio.
 
 ### Android
 
-1. Abrí **Chrome** y entrá a: https://ivannajmias.github.io/gastos/
+1. Abrí **Chrome** y entrá a: https://gastos-ivan.pages.dev/
 2. Tocá los tres puntitos de arriba a la derecha y elegí **Instalar app** (o **Agregar a pantalla principal**).
 3. Abrí la app desde el ícono "Gastos".
 
@@ -163,7 +163,7 @@ Esto se hace una sola vez, en la computadora, y necesita Node instalado.
 4. En **Configuración del proyecto** (engranaje) tildá **Mostrar el archivo de manifiesto "appsscript.json"**. Volvé al editor y reemplazá ese archivo por `apps-script/dist/appsscript.json`. Guardá.
 5. Compartí la planilla como **Cualquier persona con el enlace: lector**.
 6. `ENLACE-DE-LA-PLANILLA` es la dirección de la planilla cambiando el final `/edit…` por `/copy`.
-7. La app está publicada en GitHub Pages: https://ivannajmias.github.io/gastos/
+7. La app está publicada en Cloudflare Pages (se publica con `npm run publicar`): https://gastos-ivan.pages.dev/
 
 No configures esa planilla plantilla con tus propios datos: usá una copia para vos, igual que el resto.
 Cada copia genera su propio código secreto, así que la plantilla no comparte nada con nadie.

@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "publicar": "vitest run && npm run build && wrangler pages deploy dist --project-name gastos-ivan --branch main --commit-dirty=true",
     "build:script": "tsc --noEmit -p apps-script && node apps-script/construir.mjs"
   },
   "devDependencies": {
