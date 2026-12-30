@@ -347,18 +347,19 @@ export function doPost(evento: GoogleAppsScript.Events.DoPost) {
   return responder({ ...estadoConexiones(), ok: true, gastos, revisar, cursor, aviso });
 }
 
-/** URL de la web app: la guardada, la que informa Google si ya está publicada, o la que pegue la persona. */
+/**
+ * URL de la web app: la guardada o la que pegue la persona.
+ * No se usa ScriptApp.getService().getUrl(): devuelve una dirección de otra implementación, que no responde a pedidos anónimos.
+ */
 function urlWebApp(): string | null {
   const esValida = (url: string | null): url is string => !!url && /^https:\/\/script\.google\.com\/.+\/exec$/.test(url);
   const guardada = propiedades().getProperty(clave_('url'));
   if (esValida(guardada)) return guardada;
-  const informada = ScriptApp.getService().getUrl();
-  if (esValida(informada)) return informada;
 
   const ui = SpreadsheetApp.getUi();
   const respuesta = ui.prompt(
     'Falta un paso',
-    'Publicá la aplicación web (Extensiones > Apps Script > Implementar > Nueva implementación) y pegá acá la URL que termina en /exec:',
+    'Pegá acá la dirección de la aplicación web, la que termina en /exec. Está en Extensiones > Apps Script > Implementar > Administrar implementaciones.',
     ui.ButtonSet.OK_CANCEL,
   );
   const pegada = respuesta.getResponseText().trim();

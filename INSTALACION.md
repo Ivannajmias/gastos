@@ -77,7 +77,7 @@ Los permisos que pide, y para qué:
 1. Recargá la planilla (F5). Arriba aparece un menú nuevo: **Gastos**. Puede tardar unos segundos.
 2. Entrá a **Gastos > Configurar**.
 3. Si te vuelve a pedir autorización, repetí lo del recuadro de arriba y después volvé a tocar **Gastos > Configurar**.
-4. Si te pide una dirección, pegá la que copiaste en el paso 2 (la que termina en `/exec`).
+4. Te pide una dirección: pegá la que copiaste en el paso 2 (la que termina en `/exec`). Si la perdiste, está en **Extensiones > Apps Script > Implementar > Administrar implementaciones**.
 5. Aparece una ventana con un **código de vinculación** largo, que empieza con `GASTOS1.`. Tocá **Copiar**.
 6. Mandate ese código a vos misma para tenerlo en el celular. Por ejemplo, un mail a tu propia dirección.
 
