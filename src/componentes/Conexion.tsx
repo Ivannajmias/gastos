@@ -48,7 +48,7 @@ function Guia({ servicio, pasos, mensaje, alCerrar }: { servicio: Servicio; paso
   const ultimo = indice >= pasos.length - 1;
 
   return (
-    <Hoja alCerrar={alCerrar}>
+    <Hoja alCerrar={alCerrar} alDeslizar={(sentido) => setIndice(Math.max(0, Math.min(pasos.length - 1, indice + sentido)))}>
       <div className="guia">
         <div className="guia-cabeza">
           <Insignia servicio={servicio} />

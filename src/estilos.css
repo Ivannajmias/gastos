@@ -833,6 +833,18 @@ form.fila {
   background: var(--superficie);
   border-radius: 20px 20px 0 0;
   padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px);
+  overscroll-behavior: contain;
+}
+
+/* Marca que la hoja se puede arrastrar hacia abajo para cerrarla */
+.agarradera {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: -10px auto 10px;
+  border-radius: 2px;
+  background: var(--tenue);
+  opacity: 0.45;
 }
 
 .hoja form {

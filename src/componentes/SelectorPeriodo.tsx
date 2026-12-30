@@ -31,15 +31,17 @@ export function SelectorPeriodo({ mes, anual, visible, alElegirMes, alElegirAnio
   const mayor = Math.max(...totales);
   const delAnio = totales.reduce((suma, t) => suma + t, 0);
 
+  const esElUltimo = String(anio) >= actual.slice(0, 4);
+
   return (
-    <Hoja alCerrar={alCerrar}>
+    <Hoja alCerrar={alCerrar} alDeslizar={(sentido) => (sentido < 0 || !esElUltimo) && setAnio(anio + sentido)}>
       <div className="selector-periodo">
         <div className="selector-anio">
           <button className="redondo" aria-label="Año anterior" onClick={() => setAnio(anio - 1)}>
             ‹
           </button>
           <h2>{anio}</h2>
-          <button className="redondo" aria-label="Año siguiente" disabled={String(anio) >= actual.slice(0, 4)} onClick={() => setAnio(anio + 1)}>
+          <button className="redondo" aria-label="Año siguiente" disabled={esElUltimo} onClick={() => setAnio(anio + 1)}>
             ›
           </button>
         </div>

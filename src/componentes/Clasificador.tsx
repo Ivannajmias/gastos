@@ -47,7 +47,7 @@ export function Clasificador({ pendientes, categorias, alCerrar }: Props) {
   }
 
   return (
-    <Hoja alCerrar={alCerrar}>
+    <Hoja alCerrar={alCerrar} alDeslizar={(sentido) => sentido > 0 && saltar()}>
       <div className="clasificador">
         <small>
           {pendientes.length === 1 ? 'Queda 1 gasto' : `Quedan ${pendientes.length} gastos`} sin categoría
