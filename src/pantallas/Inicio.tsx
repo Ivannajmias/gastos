@@ -58,9 +58,7 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
         moneda={moneda}
         gastos={gastos}
         alCambiarMoneda={setMonedaElegida}
-      >
-        <Ritmo actual={p.dias} anterior={p.diasAnteriores} corte={p.corte} nombreActual={nombreMesCorto(mes)} nombreAnterior={mesPrevio} monto={monto} />
-      </Total>
+      />
 
       {invitacion}
 
@@ -74,6 +72,12 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
         anterior={p.anterior > 0 ? mesPrevio : null}
         alVerCategoria={alVerCategoria}
       />
+
+      {/* El ritmo va después del reparto: importa más en qué se fue que cómo se repartió en los días */}
+      <section className="seccion">
+        <h2>Día a día</h2>
+        <Ritmo actual={p.dias} anterior={p.diasAnteriores} corte={p.corte} nombreActual={nombreMesCorto(mes)} nombreAnterior={mesPrevio} monto={monto} />
+      </section>
 
       <section className="seccion secundaria">
         <h3>Para tener en cuenta</h3>

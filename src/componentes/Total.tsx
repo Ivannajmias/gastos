@@ -13,8 +13,8 @@ interface Props {
   /** Todos los gastos del período, en cualquier moneda: de acá sale la línea de la otra moneda. */
   gastos: Gasto[];
   alCambiarMoneda: (moneda: Moneda) => void;
-  /** El gráfico del período. */
-  children: ReactNode;
+  /** El gráfico del período, si va pegado al total. */
+  children?: ReactNode;
 }
 
 /**
