@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GastoRemoto } from '../contrato';
 import { fusionar, leerCodigo } from './sincronizacion';
 import { panoramaAnual } from './panorama';
+import { mosaico } from './mosaico';
 import type { Categoria, Gasto, Regla } from '../db';
 import { FILTRO_SIN_CATEGORIA, convieneRecordar, arbol, aspecto, categoriaPorRegla, etiqueta } from './categorias';
 import { mayoresCambios, panorama, promedioDiario, proyeccion, variacion } from './panorama';
@@ -250,5 +251,42 @@ describe('panorama anual', () => {
   });
   it('no mezcla monedas', () => {
     expect(panoramaAnual(ACTUALES, PREVIOS, [], 'USD', '2026', '2026-04-15')).toMatchObject({ total: 900, anterior: 0, cantidad: 1 });
+  });
+});
+
+describe('año: cambios y evolución', () => {
+  const CATS: Categoria[] = [
+    { id: 'comida', nombre: 'Comida', padreId: null },
+    { id: 'resto', nombre: 'Restaurantes', padreId: 'comida' },
+    { id: 'casa', nombre: 'Casa', padreId: null },
+    { id: 'viajes', nombre: 'Viajes', padreId: null },
+  ];
+  const del = (fecha: string, centavos: number, categoriaId: string | null) => gasto({ id: fecha + categoriaId, fecha, centavos, categoriaId });
+  const p = panoramaAnual(
+    [del('2026-01-10', 3000, 'casa'), del('2026-03-05', 500, 'resto'), del('2026-03-20', 200, 'comida')],
+    [del('2025-01-10', 2000, 'casa'), del('2025-02-01', 900, 'viajes')],
+    CATS, 'UYU', '2026', '2027-01-01',
+  );
+
+  it('ordena de lo que más subió a lo que más bajó e incluye lo que quedó en cero', () => {
+    expect(p.cambios).toEqual([{ clave: 'casa', diferencia: 1000 }, { clave: 'comida', diferencia: 700 }, { clave: 'viajes', diferencia: -900 }]);
+  });
+  it('la evolución suma las subcategorías en su categoría, mes por mes', () => {
+    expect(p.evolucion.map((e) => [e.clave, e.meses[0], e.meses[2]])).toEqual([['casa', 3000, 0], ['comida', 0, 700]]);
+  });
+  it('sin año anterior no hay cambios que mostrar', () => {
+    expect(panoramaAnual([del('2026-01-10', 3000, 'casa')], [], CATS, 'UYU', '2026', '2027-01-01').cambios).toEqual([]);
+  });
+});
+
+describe('mosaico', () => {
+  const area = (t: { ancho: number; alto: number }) => (t.ancho * t.alto) / 100;
+  it('el área de cada tesela es proporcional a su valor y entre todas cubren todo', () => {
+    const teselas = mosaico([{ clave: 'a', valor: 50 }, { clave: 'b', valor: 30 }, { clave: 'c', valor: 20 }], 1.3);
+    expect(teselas.map((t) => [t.clave, Math.round(area(t))])).toEqual([['a', 50], ['b', 30], ['c', 20]]);
+    for (const t of teselas) expect(t.x + t.ancho <= 100.001 && t.y + t.alto <= 100.001).toBe(true);
+  });
+  it('un solo ítem ocupa todo; los de valor cero no aparecen', () => {
+    expect(mosaico([{ clave: 'a', valor: 10 }, { clave: 'b', valor: 0 }], 1)).toEqual([{ clave: 'a', x: 0, y: 0, ancho: 100, alto: 100 }]);
   });
 });

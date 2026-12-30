@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Suma al service worker generado el código que muestra las notificaciones
-      workbox: { importScripts: ['avisos-sw.js'] },
+      workbox: { importScripts: ['avisos-sw.js'], globPatterns: ['**/*.{js,css,html,woff2}'] },
       includeAssets: ['icono.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Gastos',

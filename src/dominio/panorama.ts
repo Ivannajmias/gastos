@@ -86,6 +86,21 @@ export function proyeccion(p: Panorama): number | null {
 }
 
 const MESES_DEL_ANIO = 12;
+/** La evolución mes a mes se muestra para las categorías que más pesan. */
+const CATEGORIAS_EN_EVOLUCION = 6;
+
+export interface Cambio {
+  clave: string;
+  /** Centavos de más (positivo) o de menos (negativo) contra el año anterior comparable. */
+  diferencia: number;
+}
+
+export interface EvolucionCategoria {
+  clave: string;
+  centavos: number;
+  /** Centavos de la categoría en cada mes; el índice 0 es enero. */
+  meses: number[];
+}
 
 export interface PanoramaAnual {
   total: number;
@@ -102,6 +117,9 @@ export interface PanoramaAnual {
   cantidad: number;
   /** El gasto individual más grande del año. */
   mayor: Gasto | null;
+  /** Qué cambió por categoría, de lo que más subió a lo que más bajó. Incluye las que este año quedaron en cero. */
+  cambios: Cambio[];
+  evolucion: EvolucionCategoria[];
 }
 
 /** Todo lo que muestra el resumen del año, para una moneda. */
@@ -112,24 +130,44 @@ export function panoramaAnual(actuales: Gasto[], previos: Gasto[], categorias: C
   const comparables = previos.filter((g) => g.moneda === moneda && (!enCurso || g.fecha.slice(5) <= hoy.slice(5)));
   const ahora = resumir(delAnio, categorias)[moneda];
   const antes = resumir(comparables, categorias)[moneda];
+  const filas = ahora?.porCategoria ?? [];
+  const filasAntes = antes?.porCategoria ?? [];
 
+  const mesDe = (g: Gasto) => Number(g.fecha.slice(5, 7)) - 1;
   const meses: number[] = new Array(MESES_DEL_ANIO).fill(0);
-  for (const g of delAnio) meses[Number(g.fecha.slice(5, 7)) - 1] += g.centavos;
+  for (const g of delAnio) meses[mesDe(g)] += g.centavos;
   const total = ahora?.total ?? 0;
   const mesesContados = enCurso ? Number(hoy.slice(5, 7)) : MESES_DEL_ANIO;
+
+  const porId = new Map(categorias.map((c) => [c.id, c]));
+  const raiz = (g: Gasto) => {
+    const categoria = porId.get(g.categoriaId ?? '');
+    return categoria ? (categoria.padreId ?? categoria.id) : '';
+  };
+  const evolucion = filas.slice(0, CATEGORIAS_EN_EVOLUCION).map((fila) => ({ clave: fila.clave, centavos: fila.centavos, meses: new Array<number>(MESES_DEL_ANIO).fill(0) }));
+  for (const g of delAnio) {
+    const fila = evolucion.find((e) => e.clave === raiz(g));
+    if (fila) fila.meses[mesDe(g)] += g.centavos;
+  }
+
+  const claves = new Set([...filas, ...filasAntes].map((f) => f.clave));
+  const de = (lista: Fila[], clave: string) => lista.find((f) => f.clave === clave)?.centavos ?? 0;
+  const cambios = [...claves]
+    .map((clave) => ({ clave, diferencia: de(filas, clave) - de(filasAntes, clave) }))
+    .filter((c) => c.diferencia !== 0)
+    .sort((a, b) => b.diferencia - a.diferencia);
 
   return {
     total,
     anterior: antes?.total ?? 0,
     enCurso,
-    categorias: (ahora?.porCategoria ?? []).map((fila) => ({
-      ...fila,
-      anterior: antes?.porCategoria.find((a) => a.clave === fila.clave)?.centavos ?? 0,
-    })),
+    categorias: filas.map((fila) => ({ ...fila, anterior: de(filasAntes, fila.clave) })),
     meses,
     mesesContados,
     promedioMensual: Math.round(total / mesesContados),
     cantidad: delAnio.length,
     mayor: delAnio.reduce<Gasto | null>((mayor, g) => (!mayor || g.centavos > mayor.centavos ? g : mayor), null),
+    cambios: antes ? cambios : [],
+    evolucion,
   };
 }

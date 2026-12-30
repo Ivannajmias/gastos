@@ -2,10 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Clasificador } from './componentes/Clasificador';
 import { Repetidos } from './componentes/Repetidos';
+import { SelectorPeriodo } from './componentes/SelectorPeriodo';
 import { posiblesDuplicados } from './dominio/duplicados';
 import { FormularioGasto } from './componentes/FormularioGasto';
 import { db, sinClasificar, type Gasto } from './db';
-import { hoy, mesDe, moverMes, nombreMes } from './dominio/formato';
+import { hoy, mesDe, moverMes, nombreMesCorto } from './dominio/formato';
 import { Ajustes } from './pantallas/Ajustes';
 import { Anual } from './pantallas/Anual';
 import { Gastos } from './pantallas/Gastos';
@@ -49,6 +50,26 @@ export default function App() {
   const [uniendo, setUniendo] = useState(false);
   const parejas = useLiveQuery(async () => posiblesDuplicados(await db.gastos.where('fecha').above('').filter((g) => g.origen !== 'efectivo').toArray()), []) ?? [];
   const [yaAviso, setYaAviso] = useState(false);
+  const [eligiendoPeriodo, setEligiendoPeriodo] = useState(false);
+  // No se puede avanzar más allá del período en curso
+  const esElUltimo = anual ? anio >= hoy().slice(0, 4) : mes >= mesDe(hoy());
+
+  const sinCategoria = pendientes?.length ?? 0;
+  const cosas = sinCategoria + parejas.length;
+  /** Una sola fila para todos los pendientes: abre la bandeja y, al cerrarla, los repetidos. */
+  const invitacion = cosas > 0 && (
+    <button className="invitacion" onClick={() => (sinCategoria ? setClasificando(true) : setUniendo(true))}>
+      <span>
+        <strong>{cosas === 1 ? 'Hay 1 gasto para ordenar' : `Hay ${cosas} gastos para ordenar`}</strong>
+        <small>
+          {[sinCategoria > 0 && `${sinCategoria} sin categoría`, parejas.length > 0 && (parejas.length === 1 ? '1 que parece repetido' : `${parejas.length} que parecen repetidos`)]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
 
   // Al entrar, si hay gastos que la app no supo categorizar, pregunta una sola vez.
   useEffect(() => {
@@ -82,49 +103,28 @@ export default function App() {
         {pestana === 'ajustes' ? (
           <h1>Ajustes</h1>
         ) : (
-          <>
-            <div className="mes">
-              <button aria-label={anual ? 'Año anterior' : 'Mes anterior'} onClick={() => mover(-1)}>
-                ‹
-              </button>
-              <h1>{anual ? anio : nombreMes(mes)}</h1>
-              <button aria-label={anual ? 'Año siguiente' : 'Mes siguiente'} onClick={() => mover(1)}>
-                ›
-              </button>
-            </div>
-            <div className="segmentos centrado periodo" role="group" aria-label="Período">
-              <button aria-pressed={!anual} onClick={() => setAnual(false)}>
-                Mes
-              </button>
-              <button aria-pressed={anual} onClick={() => setAnual(true)}>
-                Año
-              </button>
-            </div>
-          </>
+          <div className="encabezado">
+            <button className="titulo-periodo" aria-label={`Elegir período. Viendo ${anual ? anio : `${nombreMesCorto(mes)} de ${anio}`}`} onClick={() => setEligiendoPeriodo(true)}>
+              <h1>
+                {!anual && <span className="capital">{nombreMesCorto(mes)}</span>}
+                <span className={anual ? '' : 'anio'}>{anio}</span>
+              </h1>
+              <span className="chevron" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            <button className="redondo" aria-label={anual ? 'Año anterior' : 'Mes anterior'} onClick={() => mover(-1)}>
+              ‹
+            </button>
+            <button className="redondo" aria-label={anual ? 'Año siguiente' : 'Mes siguiente'} disabled={esElUltimo} onClick={() => mover(1)}>
+              ›
+            </button>
+          </div>
         )}
       </header>
 
       <main>
-        {pestana !== 'ajustes' && parejas.length > 0 && (
-          <button className="aviso" onClick={() => setUniendo(true)}>
-            <span aria-hidden="true">🔗</span>
-            <span>
-              <strong>{parejas.length === 1 ? 'Hay 1 gasto que parece repetido' : `Hay ${parejas.length} gastos que parecen repetidos`}</strong>
-              <small>Está en tu banco y en Splitwise. Tocá para revisar</small>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        )}
-        {pestana !== 'ajustes' && !!pendientes?.length && (
-          <button className="aviso" onClick={() => setClasificando(true)}>
-            <span aria-hidden="true">📬</span>
-            <span>
-              <strong>{pendientes.length === 1 ? 'Hay 1 gasto' : `Hay ${pendientes.length} gastos`} sin categoría</strong>
-              <small>Tocá para decirme de qué son</small>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        )}
+        {pestana === 'gastos' && invitacion}
         {pestana === 'inicio' && anual && (
           <Anual
             key={anio}
@@ -132,6 +132,7 @@ export default function App() {
             previos={previos}
             categorias={categorias}
             anio={anio}
+            invitacion={invitacion}
             alVerCategoria={verCategoria}
             alVerMes={(elegido) => {
               setMes(elegido);
@@ -139,7 +140,7 @@ export default function App() {
             }}
           />
         )}
-        {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} alVerCategoria={verCategoria} />}
+        {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} invitacion={invitacion} alVerCategoria={verCategoria} />}
         {pestana === 'gastos' && <Gastos gastos={gastos} categorias={categorias} filtros={filtros} alFiltrar={setFiltros} alEditar={setEditando} />}
         {pestana === 'ajustes' && <Ajustes categorias={categorias} reglas={reglas} sincronizacion={sincronizacion} alSincronizar={setSincronizacion} />}
       </main>
@@ -160,7 +161,36 @@ export default function App() {
 
       {uniendo && <Repetidos parejas={parejas} alCerrar={() => setUniendo(false)} />}
 
-      {clasificando && <Clasificador pendientes={pendientes ?? []} categorias={categorias} alCerrar={() => setClasificando(false)} />}
+      {clasificando && (
+        <Clasificador
+          pendientes={pendientes ?? []}
+          categorias={categorias}
+          alCerrar={() => {
+            setClasificando(false);
+            // Después de las categorías, sigue con los que parecen repetidos
+            if (yaAviso && parejas.length > 0) setUniendo(true);
+          }}
+        />
+      )}
+
+      {eligiendoPeriodo && (
+        <SelectorPeriodo
+          mes={mes}
+          anual={anual}
+          visible={visible}
+          alElegirMes={(elegido) => {
+            setMes(elegido);
+            setAnual(false);
+            setEligiendoPeriodo(false);
+          }}
+          alElegirAnio={(elegido) => {
+            setMes(`${elegido}-${mes.slice(5)}`);
+            setAnual(true);
+            setEligiendoPeriodo(false);
+          }}
+          alCerrar={() => setEligiendoPeriodo(false)}
+        />
+      )}
 
       {editando && (
         <FormularioGasto
