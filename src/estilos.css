@@ -12,7 +12,7 @@
   --sube-suave: #fbdcc0;
   --baja: #0b5f58;
   --baja-suave: #cfeae3;
-  --acento: #0d7a70;
+  --acento: #0c766c;
   --sobre-acento: #ffffff;
   --peligro: #b42318;
   --gris: #c9bca6;
@@ -26,6 +26,8 @@
   --serie-7: #ec4647;
   /* Cuánto color de la categoría lleva una tesela del mosaico */
   --tinte-tesela: 48%;
+  /* Texto sobre una tesela o una insignia de color */
+  --sobre-tesela: var(--texto);
   --radio: 14px;
   --radio-lg: 22px;
   --font-display: 'Bricolage Grotesque Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -54,15 +56,18 @@
   --sobre-acento: #06201d;
   --peligro: #ff8a7a;
   --gris: #4a5a70;
-  --serie-0: #338ced;
-  --serie-1: #e76624;
-  --serie-2: #00a888;
-  --serie-3: #d28e05;
-  --serie-4: #e24d8b;
-  --serie-5: #0aac23;
-  --serie-6: #9887ef;
-  --serie-7: #eb6263;
-  --tinte-tesela: 52%;
+  /* Más claros que en el tema claro: llevan texto oscuro encima y se distinguen mejor sobre el fondo */
+  --serie-0: #5aa5f7;
+  --serie-1: #ff8a4c;
+  --serie-2: #2fd3ae;
+  --serie-3: #ffc233;
+  --serie-4: #ff8fbd;
+  --serie-5: #62cc6a;
+  --serie-6: #ac9bff;
+  --serie-7: #ff7d7d;
+  /* En oscuro la tesela va a color pleno: mezclada con el fondo, el ámbar y el naranja se volvían marrones */
+  --tinte-tesela: 100%;
+  --sobre-tesela: #17120f;
   color-scheme: dark;
 }
 
@@ -1746,4 +1751,30 @@ a.boton {
 main {
   min-height: calc(100dvh - var(--alto-pestanas) - 120px);
   overscroll-behavior-x: none;
+}
+
+/* ===== Ajustes de la tercera revisión ===== */
+/* El texto de la tesela sigue a su fondo: oscuro sobre color pleno en el tema oscuro */
+.tesela,
+.tesela small {
+  color: var(--sobre-tesela);
+}
+
+.tesela.otras,
+.tesela.otras small {
+  color: var(--texto);
+}
+
+/* Una tesela mínima con lugar muestra también su porcentaje, para que no quede solo el emoji */
+@container (min-height: 54px) {
+  .tesela.mini small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+/* Insignias: texto oscuro, que contrasta con todos sus colores */
+.insignia {
+  color: #17120f;
 }

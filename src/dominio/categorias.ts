@@ -6,7 +6,8 @@ export const FILTRO_SIN_CATEGORIA = 'sin-categoria';
 /** Cantidad de colores de categoría definidos en estilos.css (--serie-0 a --serie-7). */
 export const COLORES = 8;
 export const EMOJI_GENERICO = '🏷️';
-const EMOJI_SIN_CATEGORIA = '❔';
+// El signo blanco (❔) no se veía sobre el fondo claro
+const EMOJI_SIN_CATEGORIA = '❓';
 
 export interface Aspecto {
   nombre: string;

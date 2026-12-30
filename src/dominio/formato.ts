@@ -3,7 +3,10 @@ import type { Moneda } from '../db';
 const LOCAL = 'es-UY';
 // Espacio que no corta: el símbolo nunca queda solo al final de un renglón
 const NBSP = '\u00a0';
-const SIMBOLO: Record<Moneda, string> = { UYU: '$', USD: 'US$' };
+/** Cómo se escribe cada moneda delante de un monto. */
+export const SIMBOLO: Record<Moneda, string> = { UYU: '$', USD: 'US$' };
+/** Cómo se nombra cada moneda: la gente dice "pesos" y "dólares", no UYU y USD. */
+export const NOMBRE_MONEDA: Record<Moneda, string> = { UYU: 'Pesos', USD: 'Dólares' };
 
 const numero = new Intl.NumberFormat(LOCAL, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
 const entero = new Intl.NumberFormat(LOCAL, { maximumFractionDigits: 0, useGrouping: 'always' });

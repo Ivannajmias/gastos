@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { MONEDAS, db, nuevoId, type Categoria, type Gasto, type Moneda, type Regla, borrarGastos } from '../db';
 import { categoriaPorRegla, etiqueta, normalizar } from '../dominio/categorias';
-import { hoy, montoEditable } from '../dominio/formato';
+import { NOMBRE_MONEDA, SIMBOLO, hoy, montoEditable } from '../dominio/formato';
 import { aCentavos } from '../parsers/texto';
 import { ChipsCategoria } from './ChipsCategoria';
 import { Hoja } from './Hoja';
@@ -101,8 +101,8 @@ export function FormularioGasto({ gasto, categorias, reglas, alCerrar }: Props) 
               />
               <div className="segmentos" role="group" aria-label="Moneda">
                 {MONEDAS.map((m) => (
-                  <button type="button" key={m} aria-pressed={m === moneda} onClick={() => setMoneda(m)}>
-                    {m}
+                  <button type="button" key={m} aria-pressed={m === moneda} aria-label={NOMBRE_MONEDA[m]} onClick={() => setMoneda(m)}>
+                    {SIMBOLO[m]}
                   </button>
                 ))}
               </div>

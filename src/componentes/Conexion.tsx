@@ -13,11 +13,11 @@ const ENLACE_SPLITWISE = 'https://secure.splitwise.com/apps';
 
 /** Lo que se puede conectar. La sigla y el color arman una insignia propia: no se usan los logos de las marcas. */
 const SERVICIOS = {
-  itau: { nombre: 'Itaú', sigla: 'it', color: '#ec7000', detalle: 'Compras con tarjeta y transferencias' },
-  santander: { nombre: 'Santander', sigla: 'S', color: '#ec0000', detalle: 'Compras con tarjeta y transferencias' },
-  splitwise: { nombre: 'Splitwise', sigla: 'sw', color: '#1cc29f', detalle: 'Solo tu parte de los gastos compartidos' },
-  avisos: { nombre: 'Notificaciones', sigla: '🔔', color: '#6a4ce2', detalle: 'Un aviso cuando llega un gasto sin categoría' },
-  planilla: { nombre: 'Tu planilla', sigla: '▦', color: '#0f9d58', detalle: 'Donde se guarda la copia de todo' },
+  itau: { nombre: 'Itaú', sigla: 'it', color: '#ec7000', detalle: 'Tarjeta y transferencias' },
+  santander: { nombre: 'Santander', sigla: 'S', color: '#ff6b6b', detalle: 'Tarjeta y transferencias' },
+  splitwise: { nombre: 'Splitwise', sigla: 'sw', color: '#1cc29f', detalle: 'Solo tu parte de lo compartido' },
+  avisos: { nombre: 'Notificaciones', sigla: '🔔', color: '#a08cf7', detalle: 'Cuando llega un gasto sin categoría' },
+  planilla: { nombre: 'Tu planilla', sigla: '▦', color: '#3dbb6f', detalle: 'Donde se guarda la copia de todo' },
 };
 type Servicio = keyof typeof SERVICIOS;
 const BANCOS: Servicio[] = ['itau', 'santander'];
