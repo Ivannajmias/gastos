@@ -2,9 +2,8 @@
 
 Esta guía es para dejar la app andando en tu celular. Lleva unos 15 minutos y se hace una sola vez.
 
-> **Antes de compartir esta guía** hay que completar dos enlaces que todavía no existen:
-> https://ivannajmias.github.io/gastos/ y `ENLACE-DE-LA-PLANILLA`. Al final está cómo conseguirlos
-> (sección "Para quien prepara la plantilla").
+> **Antes de compartir esta guía** hay que completar el enlace `ENLACE-DE-LA-PLANILLA`, que todavía no existe.
+> Al final está cómo conseguirlo (sección "Para quien prepara la plantilla").
 
 ## Qué vas a tener
 
@@ -164,7 +163,7 @@ Esto se hace una sola vez, en la computadora, y necesita Node instalado.
 4. En **Configuración del proyecto** (engranaje) tildá **Mostrar el archivo de manifiesto "appsscript.json"**. Volvé al editor y reemplazá ese archivo por `apps-script/dist/appsscript.json`. Guardá.
 5. Compartí la planilla como **Cualquier persona con el enlace: lector**.
 6. `ENLACE-DE-LA-PLANILLA` es la dirección de la planilla cambiando el final `/edit…` por `/copy`.
-7. https://ivannajmias.github.io/gastos/ es la dirección de GitHub Pages del proyecto: https://ivannajmias.github.io/gastos/
+7. La app está publicada en GitHub Pages: https://ivannajmias.github.io/gastos/
 
 No configures esa planilla plantilla con tus propios datos: usá una copia para vos, igual que el resto.
 Cada copia genera su propio código secreto, así que la plantilla no comparte nada con nadie.
