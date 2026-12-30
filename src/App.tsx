@@ -18,6 +18,13 @@ import { estadoGuardado, sincronizar } from './sincronizar';
 const MESES_DEL_ANIO = 12;
 const PESTANAS = { inicio: 'Inicio', gastos: 'Movimientos', ajustes: 'Ajustes' };
 type Pestana = keyof typeof PESTANAS;
+const ORDEN = Object.keys(PESTANAS) as Pestana[];
+/** Cuánto hay que arrastrar el dedo, en píxeles, para que cuente como deslizar entre pestañas. */
+const RECORRIDO_MINIMO = 70;
+/** El arrastre tiene que ser bastante más horizontal que vertical, para no confundirlo con desplazar la página. */
+const VECES_MAS_HORIZONTAL = 2;
+/** Zonas donde el dedo ya hace otra cosa: recorrer un gráfico o escribir. */
+const SIN_DESLIZAR = '.ritmo, .barras, input, textarea, select';
 
 /** Un gasto del banco unido a su gemelo de Splitwise no se muestra ni se suma. */
 const visible = (gasto: Gasto) => !gasto.duplicadoDe;
@@ -92,6 +99,17 @@ export default function App() {
 
   useEffect(() => mostrarPendientes(pendientes?.length ?? 0), [pendientes]);
 
+  const [toque, setToque] = useState<{ x: number; y: number } | null>(null);
+  /** Deslizar hacia un costado pasa a la pestaña de ese lado. */
+  function alSoltar(x: number, y: number) {
+    setToque(null);
+    if (!toque) return;
+    const horizontal = x - toque.x;
+    if (Math.abs(horizontal) < RECORRIDO_MINIMO || Math.abs(horizontal) < Math.abs(y - toque.y) * VECES_MAS_HORIZONTAL) return;
+    const destino = ORDEN[ORDEN.indexOf(pestana) + (horizontal < 0 ? 1 : -1)];
+    if (destino) setPestana(destino);
+  }
+
   function verCategoria(categoriaId: string) {
     setFiltros({ ...FILTROS_VACIOS, categoriaId });
     setPestana('gastos');
@@ -123,7 +141,11 @@ export default function App() {
         )}
       </header>
 
-      <main>
+      <main
+        onTouchStart={(e) => setToque((e.target as Element).closest(SIN_DESLIZAR) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+        onTouchEnd={(e) => alSoltar(e.changedTouches[0].clientX, e.changedTouches[0].clientY)}
+        onTouchCancel={() => setToque(null)}
+      >
         {pestana === 'gastos' && invitacion}
         {pestana === 'inicio' && anual && (
           <Anual
@@ -155,7 +177,7 @@ export default function App() {
       )}
 
       <nav className="pestanas">
-        {(Object.keys(PESTANAS) as Pestana[]).map((p) => (
+        {ORDEN.map((p) => (
           <button key={p} aria-current={p === pestana} onClick={() => setPestana(p)}>
             {PESTANAS[p]}
           </button>

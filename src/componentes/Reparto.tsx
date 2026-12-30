@@ -10,7 +10,7 @@ const CLAVE_OTRAS = 'otras';
 const PROPORCION = 1.3;
 /** Por debajo de este tamaño (en % del mosaico) la tesela muestra menos texto. */
 const ANCHO_COMODO = 30;
-const ALTO_COMODO = 30;
+const ALTO_COMODO = 42;
 /** Más chica que esto, solo entra el emoji; el monto se lee en la lista y en el lector de pantalla. */
 const ANCHO_MINIMO = 20;
 const ALTO_MINIMO = 16;
@@ -99,10 +99,12 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
                     aria-label={`${a.nombre}: ${monto(fila.centavos)}, ${porcentaje(fila.centavos, total)} % del total`}
                     onClick={() => setElegida(fila.clave === elegida ? null : fila.clave)}
                   >
-                    <span className="tesela-emoji" aria-hidden="true">
-                      {a.emoji}
+                    <span className="tesela-centro">
+                      <span className="tesela-emoji" aria-hidden="true">
+                        {a.emoji}
+                      </span>
+                      <span className="tesela-nombre">{a.nombre}</span>
                     </span>
-                    <span className="tesela-nombre">{a.nombre}</span>
                     <strong className="numero">{monto(fila.centavos)}</strong>
                     <small>{porcentaje(fila.centavos, total)} %</small>
                   </button>

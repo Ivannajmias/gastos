@@ -1708,3 +1708,42 @@ a.boton {
 .guia a:not(.boton) {
   color: var(--acento);
 }
+
+/* Tesela: emoji y nombre centrados; el monto y el porcentaje, abajo */
+.tesela {
+  align-items: center;
+  text-align: center;
+}
+
+.tesela-centro {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tesela-emoji {
+  flex: none;
+  /* El alto descuenta lo que ocupan nombre, monto y porcentaje, para que nada quede tapado */
+  font-size: clamp(1.2rem, min(38cqw, 100cqh - 104px), 5.5rem);
+}
+
+.tesela.chica .tesela-centro {
+  flex: none;
+  flex-direction: row;
+  gap: 4px;
+}
+
+.tesela.mini .tesela-centro {
+  flex: 1;
+}
+
+/* Deslizar entre pestañas: que la página no se vaya de costado mientras tanto */
+main {
+  min-height: calc(100dvh - var(--alto-pestanas) - 120px);
+  overscroll-behavior-x: none;
+}
