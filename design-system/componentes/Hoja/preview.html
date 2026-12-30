@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+body { margin: 0; padding: 0px; background: var(--fondo); color: var(--texto); font-family: var(--font-sans); font-size: 16px; line-height: 22px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div style="width: 375px; padding-top: 24px; background: var(--velo);"><section role="dialog" aria-label="¿Es el mismo gasto?" style="position: relative; background: var(--superficie); border-radius: var(--radio-hoja) var(--radio-hoja) 0 0; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: var(--radio-pleno); background: var(--borde-fuerte);"></span>
+<header style="display: flex; align-items: flex-start; gap: 8px;">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 8px;"><p class="etiqueta" style="color: var(--tenue);">3 de 3 · último</p><h1 class="titulo">¿Es el mismo gasto?</h1></div>
+<button aria-label="Cerrar" style="border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radio-pleno); color: var(--texto); background: var(--superficie-2);"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+</header>
+<p class="detalle" style="color: var(--tenue);">Mismo monto, un día de diferencia. Si es el mismo, me quedo con uno solo y no lo cuento dos veces.</p><div style="display: flex; flex-direction: column; gap: 8px;"><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--acento); color: var(--sobre-acento); border: 0; width: 100%; min-height: 52px;">Es el mismo</button><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte); width: 100%; min-height: 52px;">Son distintos</button><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: none; color: var(--texto); border: 0; width: 100%;">Ahora no</button></div>
+</section></div>
+</body>
+</html>

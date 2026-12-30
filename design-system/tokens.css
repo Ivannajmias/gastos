@@ -1,0 +1,87 @@
+/* Gastos — generado desde tokens.json */
+:root, [data-theme="light"] {
+  --fondo: #f5f4ef;
+  --superficie: #ffffff;
+  --superficie-2: #ebe9e1;
+  --texto: #1c1d1b;
+  --tenue: #65665f;
+  --borde: #e2e0d8;
+  --borde-fuerte: #8a8b83;
+  --acento: #0f766e;
+  --sobre-acento: #ffffff;
+  --acento-suave: #d7ebe6;
+  --sube: #8a3d00;
+  --sube-suave: #fbe6d3;
+  --baja: #0b5f58;
+  --baja-suave: #d7ebe6;
+  --peligro: #b42318;
+  --gris: #c2c2c2;
+  --velo: rgba(0, 0, 0, 0.45);
+  --serie-0: #257de0;
+  --serie-1: #f47230;
+  --serie-2: #00b894;
+  --serie-3: #f2a600;
+  --serie-4: #ee7fac;
+  --serie-5: #008a17;
+  --serie-6: #6a4ce2;
+  --serie-7: #ec4647;
+  --serie-8: #0aa3c2;
+  --serie-9: #6b7a90;
+  --serie-10: #a0673c;
+  --serie-11: #7a9a1f;
+  --sombra-flotante: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+[data-theme="dark"] {
+  --fondo: #0b0b0b;
+  --superficie: #191919;
+  --superficie-2: #262626;
+  --texto: #eceae4;
+  --tenue: #a0a199;
+  --borde: #2c3130;
+  --borde-fuerte: #6f7069;
+  --acento: #2dd4bf;
+  --sobre-acento: #06201d;
+  --acento-suave: #12332f;
+  --sube: #ffb86b;
+  --sube-suave: #3a2610;
+  --baja: #5eead4;
+  --baja-suave: #12332f;
+  --peligro: #ff8a7a;
+  --gris: #474747;
+  --velo: rgba(0, 0, 0, 0.6);
+  --serie-0: #338ced;
+  --serie-1: #e76624;
+  --serie-2: #00a888;
+  --serie-3: #d28e05;
+  --serie-4: #e24d8b;
+  --serie-5: #0aac23;
+  --serie-6: #9887ef;
+  --serie-7: #eb6263;
+  --serie-8: #22b8d6;
+  --serie-9: #8c9ab0;
+  --serie-10: #c08557;
+  --serie-11: #9ab83a;
+}
+:root {
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --radio-sm: 10px;
+  --radio-md: 14px;
+  --radio-lg: 22px;
+  --radio-hoja: 28px;
+  --radio-pleno: 999px;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.total { font-family: var(--font-display); font-size: 56px; line-height: 56px; font-weight: 700; letter-spacing: -0.02em; }
+.monto { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; }
+.titulo { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.subtitulo { font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-weight: 600; }
+.cuerpo { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 400; }
+.cuerpo-fuerte { font-family: var(--font-sans); font-size: 16px; line-height: 22px; font-weight: 600; }
+.detalle { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.etiqueta { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; }

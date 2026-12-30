@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+body { margin: 0; padding: 0px; background: var(--fondo); color: var(--texto); font-family: var(--font-sans); font-size: 16px; line-height: 22px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div style="width: 375px;"><div style="position: relative; width: 375px; min-height: 0px; display: flex; flex-direction: column; justify-content: flex-end; background: var(--fondo); color: var(--texto); font-family: var(--font-sans); font-size: 16px; line-height: 22px; padding-top: 56px;">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--velo);"></div>
+<section role="dialog" aria-label="¿Es el mismo gasto?" style="position: relative; background: var(--superficie); border-radius: var(--radio-hoja) var(--radio-hoja) 0 0; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px;">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: var(--radio-pleno); background: var(--borde-fuerte);"></span>
+<header style="display: flex; align-items: flex-start; gap: 8px;">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 8px;"><p class="etiqueta" style="color: var(--tenue);">3 de 3 · último</p><h1 class="titulo">¿Es el mismo gasto?</h1></div>
+<button aria-label="Cerrar" style="border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radio-pleno); color: var(--texto); background: var(--superficie-2);"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+</header>
+<div style="position: relative; display: flex; gap: 8px;">
+<div style="flex: 1 1 0; min-width: 0; border-radius: var(--radio-md); background: var(--fondo); border: 1px solid var(--borde); padding: 12px; display: flex; flex-direction: column; gap: 6px;"><span class="etiqueta" style="color: var(--tenue); display: flex; align-items: center; gap: 6px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>Del banco</span><span class="subtitulo" style="font-variant-numeric: tabular-nums;">$ 860,00</span><span class="detalle" style="font-weight: 600;">PARRILLA GARCIA</span><span class="detalle" style="color: var(--tenue);">Lunes 28 dic</span></div>
+<div style="flex: 1 1 0; min-width: 0; border-radius: var(--radio-md); background: var(--fondo); border: 1px solid var(--borde); padding: 12px; display: flex; flex-direction: column; gap: 6px;"><span class="etiqueta" style="color: var(--tenue); display: flex; align-items: center; gap: 6px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><circle cx="17.5" cy="9" r="2.5"></circle><path d="M18 14c2.4.2 4 1.9 4 4.5"></path></svg>De Splitwise</span><span class="subtitulo" style="font-variant-numeric: tabular-nums;">$ 860,00</span><span class="detalle" style="font-weight: 600;">Asado en lo de Fede</span><span class="detalle" style="color: var(--tenue);">Martes 29 dic</span></div>
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; border-radius: var(--radio-pleno); background: var(--acento); color: var(--sobre-acento); display: grid; place-items: center; border: 3px solid var(--superficie); box-sizing: content-box;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M6 9h12M6 15h12"></path></svg></span>
+</div>
+<p class="detalle" style="color: var(--tenue);">Mismo monto, un día de diferencia. Si es el mismo, me quedo con uno solo y no lo cuento dos veces.</p>
+<div style="display: flex; flex-direction: column; gap: 8px;"><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--acento); color: var(--sobre-acento); border: 0; width: 100%; min-height: 52px;">Es el mismo</button><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte); width: 100%; min-height: 52px;">Son distintos</button><button class="cuerpo-fuerte" style="min-height: 48px; padding: 0 20px; border-radius: var(--radio-sm); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: none; color: var(--texto); border: 0; width: 100%;">Ahora no</button></div>
+</section>
+</div></div>
+</body>
+</html>

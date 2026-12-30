@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+body { margin: 0; padding: 0px; background: var(--fondo); color: var(--texto); font-family: var(--font-sans); font-size: 16px; line-height: 22px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div style="width: 375px;"><header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 4px 16px;">
+<button aria-label="Elegir período. Viendo diciembre de 2026" style="border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; min-height: 44px; display: flex; align-items: center; gap: 8px;">
+<span style="display: flex; align-items: baseline; gap: 8px;"><span class="titulo">Diciembre</span><span class="cuerpo" style="color: var(--tenue);">2026</span></span>
+<span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radio-pleno); background: var(--superficie-2);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M6 9l6 6 6-6"></path></svg></span>
+</button>
+<div style="display: flex;">
+<button aria-label="Mes anterior" style="border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radio-pleno); color: var(--texto); "><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M15 18l-6-6 6-6"></path></svg></button>
+<button aria-label="Mes siguiente" aria-disabled="true" style="border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; width: 44px; height: 44px; display: grid; place-items: center; color: var(--texto); opacity: 0.35;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+</header></div>
+</body>
+</html>
