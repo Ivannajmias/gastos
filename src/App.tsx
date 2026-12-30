@@ -24,7 +24,8 @@ const RECORRIDO_MINIMO = 70;
 /** El arrastre tiene que ser bastante más horizontal que vertical, para no confundirlo con desplazar la página. */
 const VECES_MAS_HORIZONTAL = 2;
 /** Zonas donde el dedo ya hace otra cosa: recorrer un gráfico o escribir. */
-const SIN_DESLIZAR = '.ritmo, .barras, input, textarea, select';
+/** Con una hoja abierta (.fondo) no se cambia de pestaña: el gesto es de la hoja. */
+const SIN_DESLIZAR = '.fondo, .ritmo, .barras, input, textarea, select';
 
 /** Un gasto del banco unido a su gemelo de Splitwise no se muestra ni se suma. */
 const visible = (gasto: Gasto) => !gasto.duplicadoDe;
