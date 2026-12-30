@@ -27,7 +27,7 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
   const padres = new Set(categorias.filter((c) => usadas.has(c.id)).map((c) => c.padreId));
   const conCategoria = categorias.filter((c) => usadas.has(c.id) || padres.has(c.id));
   const haySinCategoria = gastos.some((g) => !categorias.some((c) => c.id === g.categoriaId));
-  const hayFiltros = monedas.length > 1 || fuentes.length > 1 || medios.length > 1 || conCategoria.length > 1 || !!filtros.categoriaId;
+  const hayFiltros = monedas.length > 1 || fuentes.length > 0 || medios.length > 1 || conCategoria.length > 1 || !!filtros.categoriaId;
   const dias = new Map<string, Gasto[]>();
   for (const g of visibles) dias.set(g.fecha, [...(dias.get(g.fecha) ?? []), g]);
 
@@ -53,7 +53,8 @@ export function Gastos({ gastos, categorias, filtros, alFiltrar: setFiltros, alE
                 ))}
               </select>
             )}
-            {fuentes.length > 1 && (
+            {/* El origen se muestra siempre, aunque haya uno solo: dice de dónde salieron los datos */}
+            {fuentes.length > 0 && (
               <select aria-label="Origen" value={filtros.origen} onChange={(e) => setFiltros({ ...filtros, origen: e.target.value as Fuente | '' })}>
                 <option value="">Origen</option>
                 {fuentes.map(({ valor, nombre }) => (

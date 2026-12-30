@@ -115,6 +115,9 @@ export default function App() {
     setPestana('gastos');
   }
 
+  // Ajustes no carga gastos: ahí el botón + sobra
+  const conBoton = pestana !== 'ajustes';
+
   return (
     <>
       <header className="barra">
@@ -142,6 +145,7 @@ export default function App() {
       </header>
 
       <main
+        className={conBoton ? 'con-boton' : undefined}
         onTouchStart={(e) => setToque((e.target as Element).closest(SIN_DESLIZAR) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => alSoltar(e.changedTouches[0].clientX, e.changedTouches[0].clientY)}
         onTouchCancel={() => setToque(null)}
@@ -167,7 +171,7 @@ export default function App() {
         {pestana === 'ajustes' && <Ajustes categorias={categorias} reglas={reglas} sincronizacion={sincronizacion} alSincronizar={setSincronizacion} />}
       </main>
 
-      {pestana !== 'ajustes' && (
+      {conBoton && (
         <button className="agregar" aria-label="Agregar gasto" onClick={() => setEditando('nuevo')}>
           {/* Dibujado y no un "+" de texto: la letra no queda centrada en el círculo */}
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Categoria } from '../db';
+import type { Categoria, Gasto } from '../db';
 import { FILTRO_SIN_CATEGORIA, aspecto } from '../dominio/categorias';
 import { PARTE_MINIMA, mosaico } from '../dominio/mosaico';
 import type { FilaPanorama } from '../dominio/panorama';
@@ -14,9 +14,16 @@ const ALTO_COMODO = 42;
 /** Más chica que esto, solo entra el emoji; el monto se lee en la lista y en el lector de pantalla. */
 const ANCHO_MINIMO = 20;
 const ALTO_MINIMO = 16;
+/** Cuántos gastos lista una categoría abierta; el resto se ve en Movimientos. */
+const GASTOS_EN_DETALLE = 6;
+
+/** "2026-12-03" a "3/12". */
+const diaYMes = (fecha: string) => `${Number(fecha.slice(8))}/${Number(fecha.slice(5, 7))}`;
 
 interface Props {
   filas: FilaPanorama[];
+  /** Los gastos del período en la moneda que se muestra: de acá sale el detalle de cada categoría. */
+  gastos: Gasto[];
   total: number;
   categorias: Categoria[];
   monto: (centavos: number) => string;
@@ -32,7 +39,7 @@ const porcentaje = (parte: number, total: number) => Math.round((parte / (total 
  * "¿En qué se fue?": un mosaico con una tesela por categoría, de área proporcional a lo gastado.
  * Las categorías chicas se juntan en "Otras" y siempre se puede pasar a la lista, que las muestra todas.
  */
-export function Reparto({ filas, total, categorias, monto, anterior, alVerCategoria }: Props) {
+export function Reparto({ filas, gastos, total, categorias, monto, anterior, alVerCategoria }: Props) {
   const [enLista, setEnLista] = useState(false);
   const [elegida, setElegida] = useState<string | null>(null);
   const aspectoDe = (fila: FilaPanorama) => aspecto(fila.clave || null, categorias);
@@ -49,8 +56,14 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
   const teselas = mosaico(items, PROPORCION);
   const abierta = filas.find((f) => f.clave === elegida);
 
+  const raizDe = (gasto: Gasto) => {
+    const categoria = categorias.find((c) => c.id === gasto.categoriaId);
+    return categoria ? (categoria.padreId ?? categoria.id) : '';
+  };
+
   const detalle = (fila: FilaPanorama) => {
     const diferencia = fila.centavos - fila.anterior;
+    const suyos = gastos.filter((g) => raizDe(g) === fila.clave).sort((a, b) => b.centavos - a.centavos);
     return (
       <div className="detalle-categoria">
         {anterior && diferencia !== 0 && (
@@ -58,13 +71,26 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
             {diferencia > 0 ? '▲' : '▼'} {monto(Math.abs(diferencia))} {diferencia > 0 ? 'más' : 'menos'} que en {anterior}
           </p>
         )}
-        {fila.hijos?.map((hijo) => (
-          <div className="renglon" key={hijo.clave}>
-            <span>{categorias.find((c) => c.id === hijo.clave)?.nombre}</span>
-            <span className="numero">{monto(hijo.centavos)}</span>
-          </div>
-        ))}
-        <button onClick={() => alVerCategoria(fila.clave || FILTRO_SIN_CATEGORIA)}>Ver estos gastos</button>
+        <ol className="gastos-categoria">
+          {suyos.slice(0, GASTOS_EN_DETALLE).map((g) => (
+            <li key={g.id}>
+              <span className="renglon">
+                <span className="gasto-nota">{g.nota || 'Sin nota'}</span>
+                <span className="numero">{monto(g.centavos)}</span>
+              </span>
+              <span className="medidor">
+                <span style={{ width: `${(g.centavos / fila.centavos) * 100}%` }} />
+              </span>
+              <small>
+                {diaYMes(g.fecha)}
+                {categorias.find((c) => c.id === g.categoriaId && c.padreId)?.nombre && ` · ${categorias.find((c) => c.id === g.categoriaId)!.nombre}`} · {porcentaje(g.centavos, fila.centavos)} % de {aspectoDe(fila).nombre}
+              </small>
+            </li>
+          ))}
+        </ol>
+        <button onClick={() => alVerCategoria(fila.clave || FILTRO_SIN_CATEGORIA)}>
+          {suyos.length > GASTOS_EN_DETALLE ? `Ver los ${suyos.length} en Movimientos` : 'Abrir en Movimientos'}
+        </button>
       </div>
     );
   };
@@ -143,7 +169,7 @@ export function Reparto({ filas, total, categorias, monto, anterior, alVerCatego
                       <span className="numero">{monto(fila.centavos)}</span>
                     </span>
                     <span className="medidor">
-                      <span style={{ width: `${(fila.centavos / filas[0].centavos) * 100}%` }} />
+                      <span style={{ width: `${(fila.centavos / (total || 1)) * 100}%` }} />
                     </span>
                     <small>{porcentaje(fila.centavos, total)} % del total</small>
                   </span>

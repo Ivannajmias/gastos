@@ -67,6 +67,7 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
       <Reparto
         key={moneda}
         filas={p.categorias}
+        gastos={gastos.filter((g) => g.moneda === moneda)}
         total={p.total}
         categorias={categorias}
         monto={monto}

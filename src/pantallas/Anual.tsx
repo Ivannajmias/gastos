@@ -72,6 +72,7 @@ export function Anual({ gastos, previos, categorias, anio, invitacion, alVerCate
       <Reparto
         key={moneda}
         filas={p.categorias}
+        gastos={gastos.filter((g) => g.moneda === moneda)}
         total={p.total}
         categorias={categorias}
         monto={monto}
