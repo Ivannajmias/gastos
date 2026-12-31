@@ -8,6 +8,8 @@ export interface Mail {
   remitente: string;
   asunto: string;
   cuerpo: string;
+  /** La otra versión del mismo mail (la HTML pasada a texto), por si la primera no se entiende. */
+  cuerpoAlternativo?: string;
   fecha: string;
 }
 
@@ -32,5 +34,5 @@ export type ResultadoBanco = { lectura: Lectura } | { motivo: string };
 
 export type Resultado =
   | { estado: 'ok'; gasto: GastoBanco }
-  | { estado: 'revisar'; idMensaje: string; banco: Banco; asunto: string; motivo: string }
+  | { estado: 'revisar'; idMensaje: string; banco: Banco; asunto: string; motivo: string; texto: string }
   | { estado: 'ajeno' };

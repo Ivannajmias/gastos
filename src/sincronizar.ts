@@ -4,6 +4,8 @@ import { armarRespaldo, leerRespaldo, type Respaldo } from './dominio/respaldo';
 import { fusionar, leerCodigo, type Vinculo } from './dominio/sincronizacion';
 
 const CLAVE_VINCULO = 'vinculo';
+/** El service worker no puede leer localStorage: el vínculo se le deja también en esta caché (ver public/avisos-sw.js). */
+const CACHE_VINCULO = 'gastos-vinculo';
 const CLAVE_CURSOR = 'cursor';
 const CLAVE_ESTADO = 'estadoSincronizacion';
 /** Se prende con cualquier cambio local: indica que hay que subir una copia nueva. */
@@ -33,6 +35,16 @@ for (const tabla of [db.gastos, db.categorias, db.reglas]) {
 export function vinculo(): Vinculo | null {
   const guardado = localStorage.getItem(CLAVE_VINCULO);
   return guardado ? JSON.parse(guardado) : null;
+}
+
+/** Deja el vínculo (o lo saca, con null) donde el service worker lo encuentra para pedir el texto de las notificaciones. */
+async function compartirVinculo(destino: Vinculo | null) {
+  try {
+    const cache = await caches.open(CACHE_VINCULO);
+    await (destino ? cache.put(CLAVE_VINCULO, new Response(JSON.stringify(destino))) : cache.delete(CLAVE_VINCULO));
+  } catch {
+    // sin Cache API las notificaciones salen igual, con un texto genérico
+  }
 }
 
 export function estadoGuardado(): EstadoSincronizacion {
@@ -80,6 +92,7 @@ export async function sincronizar(destino = vinculo(), cambio: Partial<Pedido> =
   });
 
   localStorage.setItem(CLAVE_CURSOR, String(respuesta.cursor));
+  void compartirVinculo(destino);
   const estado: EstadoSincronizacion = { ultima: Date.now(), revisar: respuesta.revisar, aviso: respuesta.aviso ?? '', splitwise: respuesta.splitwise, avisos: respuesta.avisos, clavePush: respuesta.clavePush };
   localStorage.setItem(CLAVE_ESTADO, JSON.stringify(estado));
   return estado;
@@ -110,6 +123,7 @@ export const configurarAvisos = (suscripcion: string) => sincronizar(vinculo(), 
 
 export function desvincular() {
   for (const guardada of [CLAVE_VINCULO, CLAVE_CURSOR, CLAVE_ESTADO]) localStorage.removeItem(guardada);
+  void compartirVinculo(null);
 }
 
 /** Carga una copia bajada de la planilla y vuelve a pedir todo, para que lo más nuevo de la planilla le gane a la copia. */

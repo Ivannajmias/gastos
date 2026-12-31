@@ -1,0 +1,37 @@
+/* Estilos de automatizaciones. */
+
+/* Formulario del gasto: el texto con que llegó, pegado al campo de la nota */
+.llego-como {
+  margin-top: -8px;
+  overflow-wrap: anywhere;
+}
+
+/* "Mi parte": el modo, el valor y la cuenta, uno abajo del otro */
+.mi-parte {
+  gap: 8px;
+}
+
+.mi-parte input,
+.mi-parte select {
+  color: var(--texto);
+}
+
+/* Casillas de "¿Lo recuerdo para la próxima?": cada renglón se toca entero */
+.casillas {
+  display: grid;
+}
+
+.casillas .recordar {
+  min-height: 44px;
+}
+
+.casillas .recordar strong {
+  overflow-wrap: anywhere;
+}
+
+/* Lista de Ajustes */
+.automatizaciones li {
+  border-top: 1px solid var(--borde);
+  padding: 8px 0;
+  font-size: var(--letra-sm);
+}

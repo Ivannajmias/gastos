@@ -21,7 +21,7 @@ const SERVICIOS: Record<Servicio, { nombre: string; sigla: string; color: string
   itau: { nombre: 'Itaú', sigla: 'it', color: '#ec7000', detalle: 'Tarjeta y transferencias' },
   santander: { nombre: 'Santander', sigla: 'S', color: '#ec0000', sobre: '#ffffff', detalle: 'Tarjeta y transferencias' },
   splitwise: { nombre: 'Splitwise', sigla: 'sw', color: '#1cc29f', detalle: 'Solo tu parte de lo compartido' },
-  avisos: { nombre: 'Notificaciones', sigla: '🔔', color: '#a08cf7', detalle: 'Cuando llega un gasto sin categoría' },
+  avisos: { nombre: 'Notificaciones', sigla: '🔔', color: '#a08cf7', detalle: 'Cuando llega un gasto' },
   planilla: { nombre: 'Tu planilla', sigla: '▦', color: '#3dbb6f', detalle: 'Donde se guarda la copia de todo' },
 };
 const BANCOS: Servicio[] = ['itau', 'santander'];
@@ -313,7 +313,7 @@ export function Conexion({ estado, alCambiar }: Props) {
           titulo: estado.avisos ? 'Notificaciones activadas' : 'Activar notificaciones',
           cuerpo: (
             <>
-              <p>Cuando llega un gasto que no sé de qué es, te aviso en el celular para que le pongas categoría.</p>
+              <p>Cada vez que llega un gasto te aviso en el celular cuánto fue y dónde. Si no sé de qué es, te lo pregunto.</p>
               <p className="ayuda">En iPhone solo funciona con la app instalada en la pantalla de inicio.</p>
               <button className={estado.avisos ? 'peligro' : 'principal'} disabled={ocupada || !estado.clavePush} onClick={() => avisos(!estado.avisos)}>
                 {estado.avisos ? 'Apagar notificaciones' : 'Avisarme'}

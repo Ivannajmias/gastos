@@ -68,7 +68,7 @@ Los permisos que pide, y para qué:
 | --- | --- |
 | Ver tus mensajes de Gmail | Leer los avisos del banco. Es solo lectura: no puede mandar, borrar ni modificar mails. |
 | Ver y editar esta planilla | Guardar ahí tus gastos. Solo esta planilla, no el resto de tu Drive. |
-| Ejecutarse cuando no estás | Revisar si hay avisos nuevos cada media hora. |
+| Ejecutarse cuando no estás | Revisar si hay avisos nuevos cada minuto. |
 | Conectarse a un servicio externo | Solo si conectás Splitwise o activás las notificaciones. |
 | Mostrar ventanas en la planilla | El menú "Gastos" y el código de vinculación. |
 
@@ -117,7 +117,7 @@ Todo esto se activa desde **Ajustes > Conexiones**, en la app.
 ### Notificaciones
 
 Tocá **Avisarme** y aceptá el permiso. Te llega un aviso al celular cuando entra un gasto que la app no sabe de qué categoría es.
-El aviso puede demorar hasta media hora y no muestra montos ni comercios. En iPhone necesita iOS 16.4 o más nuevo.
+El aviso llega un minuto o dos después del mail del banco y dice cuánto gastaste y dónde. En iPhone necesita iOS 16.4 o más nuevo.
 
 ### Splitwise
 

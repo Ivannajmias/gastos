@@ -1,0 +1,60 @@
+/* Estilos de reparto. */
+
+/* Subcategorías de la categoría abierta: se leen igual que la lista de gastos, pero cada una es un botón */
+.grupos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.grupos > li {
+  display: grid;
+  gap: 8px;
+}
+
+.detalle-categoria .grupo {
+  justify-self: stretch;
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  text-align: left;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.grupo .medidor {
+  height: 6px;
+}
+
+.grupo-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grupo small {
+  color: var(--tenue);
+}
+
+/* La flecha avisa que la fila se despliega */
+.grupo small::after {
+  content: ' ▸';
+}
+
+.grupo[aria-expanded='true'] small::after {
+  content: ' ▾';
+}
+
+.gastos-grupo {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--superficie-2);
+}

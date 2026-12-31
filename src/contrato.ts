@@ -44,7 +44,8 @@ export interface MailParaRevisar {
 
 export interface Pedido {
   token: string;
-  accion: 'sincronizar' | 'restaurar' | 'splitwise' | 'avisos';
+  /** 'avisos-pendientes' lo manda el service worker al recibir una notificación; se responde con `RespuestaAvisos`. */
+  accion: 'sincronizar' | 'restaurar' | 'splitwise' | 'avisos' | 'avisos-pendientes';
   /** Cursor: solo se devuelven gastos con `actualizado` mayor. */
   desde?: number;
   /** Copia de seguridad completa en JSON, para guardar en la planilla. */
@@ -60,3 +61,15 @@ export interface Pedido {
 export type Respuesta =
   | { ok: true; gastos: GastoRemoto[]; revisar: MailParaRevisar[]; cursor: number; splitwise: boolean; avisos: boolean; clavePush: string; aviso?: string; copia?: string }
   | { ok: false; error: 'token' | 'pedido' | 'splitwise' };
+
+/** Una notificación lista para mostrar en el celular. */
+export interface AvisoPendiente {
+  titulo: string;
+  cuerpo: string;
+}
+
+/** Respuesta a 'avisos-pendientes': lo que el celular todavía no mostró. La planilla lo da por entregado al responder. */
+export interface RespuestaAvisos {
+  ok: true;
+  pendientes: AvisoPendiente[];
+}

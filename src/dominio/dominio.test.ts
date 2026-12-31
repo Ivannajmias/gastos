@@ -151,8 +151,8 @@ describe('copia de seguridad', () => {
   it('CSV con decimales con coma y celdas protegidas', () => {
     const csv = aCsv([gasto({ centavos: 123456, categoriaId: 'nafta', nota: '=SUMA(A1); "x"' })], CATEGORIAS);
     expect(csv.split('\r\n')).toEqual([
-      'Fecha;Monto;Moneda;Categoría;Origen;Nota',
-      `2026-12-10;1234,56;UYU;Transporte › Nafta;Efectivo;"'=SUMA(A1); ""x"""`,
+      'Fecha;Monto;Moneda;Categoría;Origen;Nota;Total;Texto original',
+      `2026-12-10;1234,56;UYU;Transporte › Nafta;Efectivo;"'=SUMA(A1); ""x""";;`,
     ]);
   });
 });

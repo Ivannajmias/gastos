@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
+import { AvisoActualizacion } from './componentes/Actualizacion';
 import { Clasificador } from './componentes/Clasificador';
 import { Repetidos } from './componentes/Repetidos';
 import { SelectorPeriodo } from './componentes/SelectorPeriodo';
 import { posiblesDuplicados } from './dominio/duplicados';
+import { clavePareja } from './dominio/preguntados';
 import { FormularioGasto } from './componentes/FormularioGasto';
 import { db, sinClasificar, type Gasto } from './db';
 import { hoy, mesDe, moverMes, nombreMesCorto } from './dominio/formato';
@@ -13,6 +15,8 @@ import { Gastos } from './pantallas/Gastos';
 import { Inicio } from './pantallas/Inicio';
 import { FILTROS_VACIOS } from './dominio/resumen';
 import { mostrarPendientes } from './avisos';
+import { useAtras } from './navegacion';
+import { CLAVE_GASTOS_PREGUNTADOS, CLAVE_PAREJAS_PREGUNTADAS, usePreguntados } from './preguntados';
 import { estadoGuardado, sincronizar } from './sincronizar';
 
 const MESES_DEL_ANIO = 12;
@@ -29,6 +33,7 @@ const SIN_DESLIZAR = '.fondo, .ritmo, .barras, input, textarea, select';
 
 /** Un gasto del banco unido a su gemelo de Splitwise no se muestra ni se suma. */
 const visible = (gasto: Gasto) => !gasto.duplicadoDe;
+const idDe = (gasto: Gasto) => gasto.id;
 
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('inicio');
@@ -55,22 +60,28 @@ export default function App() {
 
   const pendientes = useLiveQuery(sinClasificar, []);
   const [clasificando, setClasificando] = useState(false);
-  const [uniendo, setUniendo] = useState(false);
-  const parejas = useLiveQuery(async () => posiblesDuplicados(await db.gastos.where('fecha').above('').filter((g) => g.origen !== 'efectivo').toArray()), []) ?? [];
+  // 'nuevas': solo las parejas por las que nunca se preguntó. 'todas': también las que quedaron sin responder
+  const [uniendo, setUniendo] = useState<'nuevas' | 'todas' | null>(null);
+  const parejas = useLiveQuery(async () => posiblesDuplicados(await db.gastos.where('fecha').above('').filter((g) => g.origen !== 'efectivo').toArray()), []);
+  // Cada gasto y cada pareja se pregunta una sola vez: lo ya preguntado no vuelve a salir solo
+  const gastosPorPreguntar = usePreguntados(CLAVE_GASTOS_PREGUNTADOS, pendientes, idDe);
+  const parejasPorPreguntar = usePreguntados(CLAVE_PAREJAS_PREGUNTADAS, parejas, clavePareja);
+  const parejasSinResponder = (parejas?.length ?? 0) - parejasPorPreguntar.nuevos.length;
   const [yaAviso, setYaAviso] = useState(false);
   const [eligiendoPeriodo, setEligiendoPeriodo] = useState(false);
   // No se puede avanzar más allá del período en curso
   const esElUltimo = anual ? anio >= hoy().slice(0, 4) : mes >= mesDe(hoy());
 
-  const sinCategoria = pendientes?.length ?? 0;
-  const cosas = sinCategoria + parejas.length;
-  /** Una sola fila para todos los pendientes: abre la bandeja y, al cerrarla, los repetidos. */
+  const sinCategoria = gastosPorPreguntar.nuevos.length;
+  const repetidos = parejasPorPreguntar.nuevos.length;
+  const cosas = sinCategoria + repetidos;
+  /** Una sola fila para lo que nunca se preguntó: abre la bandeja y, al cerrarla, los repetidos. */
   const invitacion = cosas > 0 && (
-    <button className="invitacion" onClick={() => (sinCategoria ? setClasificando(true) : setUniendo(true))}>
+    <button className="invitacion" onClick={() => (sinCategoria ? setClasificando(true) : setUniendo('nuevas'))}>
       <span>
         <strong>{cosas === 1 ? 'Hay 1 gasto para ordenar' : `Hay ${cosas} gastos para ordenar`}</strong>
         <small>
-          {[sinCategoria > 0 && `${sinCategoria} sin categoría`, parejas.length > 0 && (parejas.length === 1 ? '1 que parece repetido' : `${parejas.length} que parecen repetidos`)]
+          {[sinCategoria > 0 && `${sinCategoria} sin categoría`, repetidos > 0 && (repetidos === 1 ? '1 que parece repetido' : `${repetidos} que parecen repetidos`)]
             .filter(Boolean)
             .join(' · ')}
         </small>
@@ -79,12 +90,34 @@ export default function App() {
     </button>
   );
 
-  // Al entrar, si hay gastos que la app no supo categorizar, pregunta una sola vez.
+  // Al entrar, pregunta solo por lo que nunca se preguntó: primero las categorías y después los repetidos.
   useEffect(() => {
-    if (yaAviso || !pendientes) return;
+    if (yaAviso || !pendientes || !parejas) return;
     setYaAviso(true);
-    setClasificando(pendientes.length > 0);
-  }, [pendientes, yaAviso]);
+    if (sinCategoria) setClasificando(true);
+    else if (repetidos) setUniendo('nuevas');
+  }, [pendientes, parejas, yaAviso]);
+
+  /** Cerrar la bandeja también es una respuesta: por los que quedaron sin ver no se vuelve a preguntar. */
+  function cerrarBandeja() {
+    gastosPorPreguntar.marcar(gastosPorPreguntar.nuevos);
+    setClasificando(false);
+    // Después de las categorías, sigue con los que parecen repetidos
+    if (repetidos) setUniendo('nuevas');
+  }
+
+  /** Lo mismo con los repetidos: lo que se cerró sin responder queda para revisar desde Movimientos. */
+  function cerrarRepetidos() {
+    parejasPorPreguntar.marcar(parejasPorPreguntar.nuevos);
+    setUniendo(null);
+  }
+
+  // El botón Atrás del celular deshace lo último antes de salir: primero las hojas (ver Hoja), después esto
+  useAtras(pestana !== 'inicio', () => setPestana('inicio'));
+  useAtras(anual || mes !== mesDe(hoy()), () => {
+    setMes(mesDe(hoy()));
+    setAnual(false);
+  });
 
   const [sincronizacion, setSincronizacion] = useState(estadoGuardado);
 
@@ -151,6 +184,7 @@ export default function App() {
         onTouchEnd={(e) => alSoltar(e.changedTouches[0].clientX, e.changedTouches[0].clientY)}
         onTouchCancel={() => setToque(null)}
       >
+        <AvisoActualizacion />
         {pestana === 'gastos' && invitacion}
         {pestana === 'inicio' && anual && (
           <Anual
@@ -169,6 +203,11 @@ export default function App() {
         )}
         {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} invitacion={invitacion} alVerCategoria={verCategoria} />}
         {pestana === 'gastos' && <Gastos gastos={gastos} categorias={categorias} filtros={filtros} alFiltrar={setFiltros} alEditar={setEditando} />}
+        {pestana === 'gastos' && parejasSinResponder > 0 && (
+          <button className="repasar" onClick={() => setUniendo('todas')}>
+            {parejasSinResponder === 1 ? 'Hay 1 gasto que parece repetido. Revisar' : `Hay ${parejasSinResponder} gastos que parecen repetidos. Revisar`}
+          </button>
+        )}
         {pestana === 'ajustes' && <Ajustes categorias={categorias} reglas={reglas} sincronizacion={sincronizacion} alSincronizar={setSincronizacion} />}
       </main>
 
@@ -189,17 +228,21 @@ export default function App() {
         ))}
       </nav>
 
-      {uniendo && <Repetidos parejas={parejas} alCerrar={() => setUniendo(false)} />}
+      {uniendo && (
+        <Repetidos
+          parejas={uniendo === 'todas' ? (parejas ?? []) : parejasPorPreguntar.nuevos}
+          alSaltar={(pareja) => parejasPorPreguntar.marcar([pareja])}
+          alCerrar={cerrarRepetidos}
+        />
+      )}
 
       {clasificando && (
         <Clasificador
-          pendientes={pendientes ?? []}
+          pendientes={gastosPorPreguntar.nuevos}
+          sinResponder={(pendientes?.length ?? 0) - sinCategoria}
           categorias={categorias}
-          alCerrar={() => {
-            setClasificando(false);
-            // Después de las categorías, sigue con los que parecen repetidos
-            if (yaAviso && parejas.length > 0) setUniendo(true);
-          }}
+          alSaltar={(gasto) => gastosPorPreguntar.marcar([gasto])}
+          alCerrar={cerrarBandeja}
         />
       )}
 

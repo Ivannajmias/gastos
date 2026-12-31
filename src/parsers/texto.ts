@@ -13,9 +13,12 @@ const MONEDAS: [RegExp, Moneda][] = [
   [/^(usd|us\.d|us\$|u\$s|d[oó]lares)$/i, 'USD'],
 ];
 
-/** Colapsa espacios y saltos de línea: el texto plano de un mail HTML es impredecible. */
+/** Espacios de ancho cero y guiones opcionales: no se ven, pero cortan un número o una palabra por la mitad. */
+const INVISIBLES = /[\u200B-\u200D\u2060\u00AD\uFEFF]/g;
+
+/** Colapsa espacios (también los que no cortan) y saltos de línea: el texto plano de un mail HTML es impredecible. */
 export function aplanar(texto: string): string {
-  return texto.replace(/\s+/g, ' ').trim();
+  return texto.replace(INVISIBLES, '').replace(/\s+/g, ' ').trim();
 }
 
 /** "1.234,56", "600.00" o "25.0" a centavos. El último separador seguido de 1 o 2 dígitos es el decimal. */

@@ -17,6 +17,7 @@ const ENTIDADES: Record<string, string> = {
   aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü',
   Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ',
   iquest: '¿', iexcl: '¡', ordm: 'º', ordf: 'ª', deg: '°', times: '×',
+  zwnj: '', zwj: '', shy: '',
 };
 
 export function cabecera(parte: Parte | undefined, nombre: string): string {
@@ -26,7 +27,7 @@ export function cabecera(parte: Parte | undefined, nombre: string): string {
 /** HTML de mail a texto: cada bloque o fila de tabla en su renglón, sin etiquetas ni entidades. */
 export function htmlATexto(html: string): string {
   return html
-    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->|<(style|script|head)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&#(\d+);/g, (_, codigo) => String.fromCodePoint(Number(codigo)))
@@ -47,14 +48,16 @@ function buscar(parte: Parte | undefined, tipo: string): Parte | undefined {
   return undefined;
 }
 
-/** Texto del mensaje: la parte de texto plano si existe; si no, la HTML convertida. Vacío si no hay ninguna. */
-export function cuerpoDe(mensaje: Parte | undefined, decodificar: Decodificar): string {
+/**
+ * Textos del mensaje, sin los vacíos: primero la parte de texto plano y después la HTML convertida.
+ * Se devuelven las dos porque la de texto plano de un mail HTML a veces no trae el contenido.
+ */
+export function cuerposDe(mensaje: Parte | undefined, decodificar: Decodificar): string[] {
   const leer = (parte: Parte) => {
     const charset = /charset="?([\w-]+)/i.exec(cabecera(parte, 'Content-Type'))?.[1] ?? CHARSET_POR_DEFECTO;
     return decodificar(parte.body!.data, charset);
   };
   const plano = buscar(mensaje, 'text/plain');
-  if (plano) return leer(plano);
   const html = buscar(mensaje, 'text/html');
-  return html ? htmlATexto(leer(html)) : '';
+  return [plano ? leer(plano) : '', html ? htmlATexto(leer(html)) : ''].filter((texto) => texto.trim());
 }

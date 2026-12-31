@@ -1,24 +1,49 @@
 // Apps Script asociado a la planilla de cada persona. Lee sus avisos de banco en Gmail,
 // los guarda en la planilla y se los entrega a la app. Se compila a un solo archivo (npm run build:script).
-import { PREFIJO_CODIGO, PREFIJO_MAIL, type DatosCodigo, type GastoRemoto, type MailParaRevisar, type Pedido, type Respuesta } from '../../src/contrato';
-import { DOMINIOS, parsearMail } from '../../src/parsers/index';
-import { cabecera, cuerpoDe, type Decodificar, type Parte } from '../../src/parsers/mime';
+import { PREFIJO_CODIGO, PREFIJO_MAIL, type AvisoPendiente, type DatosCodigo, type GastoRemoto, type MailParaRevisar, type Pedido, type Respuesta, type RespuestaAvisos } from '../../src/contrato';
+import { DOMINIOS, VERSION_PARSERS, parsearMail, type Moneda } from '../../src/parsers/index';
+import { cabecera, cuerposDe, type Decodificar, type Parte } from '../../src/parsers/mime';
 import { convertir, type GastoSplitwise } from '../../src/splitwise';
-import { categoriaPorRegla, type ReglaDeTexto } from '../../src/dominio/reglas';
+import { aplicarReglas, type ReglaDeTexto } from '../../src/dominio/reglas';
 import { clavePublica, pedidoPush } from '../../src/push';
+import { rearmarVista } from './vista';
 
 const HOJA_GASTOS = 'Gastos';
 const HOJA_REVISAR = 'Revisar';
 const HOJA_COPIA = 'Copia';
 const COLUMNAS_GASTOS = ['id', 'fecha', 'centavos', 'moneda', 'origen', 'nota', 'actualizado', 'borrado', 'banco', 'medio', 'ultimos4', 'pagado'];
-const COLUMNAS_REVISAR = ['id', 'fecha', 'banco', 'asunto', 'motivo'];
+/** `texto` es un extracto del mail, para diagnosticar por qué no se entendió. Queda en la planilla: no viaja a la app. */
+const COLUMNAS_REVISAR = ['id', 'fecha', 'banco', 'asunto', 'motivo', 'texto'];
 const COLUMNAS_COPIA = ['copia de seguridad de la app (no tocar)'];
 
 /** La primera lectura trae los últimos dos meses; las siguientes, solo lo reciente. */
 const DIAS_PRIMERA_LECTURA = 60;
-const DIAS_LECTURA_HABITUAL = 3;
-const MINUTOS_ENTRE_LECTURAS = 30;
+/**
+ * Gmail no avisa a un Apps Script cuando llega un mail: se le pregunta seguido. Un minuto es lo mínimo que
+ * permite everyMinutes; la pasada sin novedades es una sola consulta a Gmail, para entrar en la cuota diaria.
+ */
+const MINUTOS_ENTRE_LECTURAS = 1;
+/** Splitwise no necesita la misma urgencia y cada lectura recorre la hoja entera. */
+const MINUTOS_ENTRE_SPLITWISE = 15;
+/** Cuánto antes de la última lectura con novedades arranca la búsqueda: cubre lo que Gmail tarde en indexar un mail. */
+const MARGEN_BUSQUEDA_MS = 86_400_000;
+/** Ids de Gmail ya resueltos que se recuerdan fuera de las hojas (una propiedad admite 9 KB). */
+const IDS_RECORDADOS = 300;
+/** Mails "para revisar" que se vuelven a leer por ejecución, para no pasarse de los 6 minutos. */
+const MAILS_POR_REINTENTO = 150;
+/** Hasta esta cantidad de gastos nuevos, una notificación por cada uno; con más, una sola que los resume. */
+const AVISOS_SUELTOS = 3;
+/** Tope de gastos que esperan a que el celular pida sus notificaciones. */
+const AVISOS_GUARDADOS = 60;
+const ESPERA_AVISOS_MS = 10_000;
 const MENSAJES_POR_PAGINA = 100;
+const MS_POR_SEGUNDO = 1000;
+const MS_POR_MINUTO = 60_000;
+/** Igual que en la app (dominio/formato.ts), que no se puede importar acá porque usa Intl al cargar. */
+const SIMBOLO: Record<Moneda, string> = { UYU: '$', USD: 'US$' };
+const SEPARADOR_MILES = '.';
+const SEPARADOR_DECIMAL = ',';
+const SIN_CENTAVOS = '00';
 /** Una celda admite 50.000 caracteres; la copia se guarda en trozos más chicos. */
 const TAMANO_TROZO = 40000;
 /** Antepuesta a cada trozo: Sheets se come un apóstrofo o un signo igual al principio de una celda. */
@@ -42,7 +67,11 @@ const propiedades = () => PropertiesService.getScriptProperties();
 function hoja(nombre: string, columnas: string[]): GoogleAppsScript.Spreadsheet.Sheet {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   const existente = libro.getSheetByName(nombre);
-  if (existente) return existente;
+  if (existente) {
+    // Una hoja creada por una versión anterior del script puede tener menos columnas
+    if (existente.getLastColumn() < columnas.length) existente.getRange(1, 1, 1, columnas.length).setValues([columnas]).setFontWeight('bold');
+    return existente;
+  }
   const nueva = libro.insertSheet(nombre);
   nueva.getRange(1, 1, nueva.getMaxRows(), columnas.length).setNumberFormat(FORMATO_TEXTO);
   nueva.getRange(1, 1, 1, columnas.length).setValues([columnas]).setFontWeight('bold');
@@ -67,62 +96,146 @@ const decodificar: Decodificar = (datos, charset) => {
   return Utilities.newBlob(bytes).getDataAsString(charset);
 };
 
-/**
- * Busca avisos de los bancos conocidos que todavía no estén en la planilla y los guarda:
- * los que se entienden en "Gastos" y los que no en "Revisar". Devuelve la nota de cada gasto que sumó.
- */
-function leerMails(): string[] {
-  {
-    const vistos = new Set([...filas(HOJA_GASTOS, COLUMNAS_GASTOS), ...filas(HOJA_REVISAR, COLUMNAS_REVISAR)].map((fila) => fila[0]));
-    // La ventana cubre desde la última lectura que terminó bien, con margen: si la lectura automática estuvo frenada, no se pierde nada
-    const ultima = Number(propiedades().getProperty(clave_('mailsLeidos')));
-    const inicio = Date.now();
-    const dias = ultima ? Math.min(DIAS_PRIMERA_LECTURA, Math.ceil((inicio - ultima) / MS_POR_DIA) + DIAS_LECTURA_HABITUAL) : DIAS_PRIMERA_LECTURA;
-    const notas: string[] = [];
-    const consulta = `from:(${DOMINIOS.join(' OR ')}) newer_than:${dias}d`;
-    let pagina: string | undefined;
+/** Un gasto recién sumado a la planilla, con lo justo para avisarle a la persona. */
+interface Nuevo {
+  nota: string;
+  centavos: number;
+  moneda: Moneda;
+}
 
-    do {
-      const gastos: (string | number)[][] = [];
-      const paraRevisar: string[][] = [];
-      const lista = Gmail!.Users!.Messages!.list('me', { q: consulta, maxResults: MENSAJES_POR_PAGINA, pageToken: pagina });
-      for (const { id } of lista.messages ?? []) {
-        if (!id || vistos.has(PREFIJO_MAIL + id)) continue;
-        vistos.add(PREFIJO_MAIL + id);
-        const mensaje = Gmail!.Users!.Messages!.get('me', id, { format: 'full' });
-        const contenido = mensaje.payload as Parte | undefined;
-        let resultado: ReturnType<typeof parsearMail>;
-        try {
-          resultado = parsearMail({
-            id: PREFIJO_MAIL + id,
-            remitente: cabecera(contenido, 'From'),
-            asunto: cabecera(contenido, 'Subject'),
-            cuerpo: cuerpoDe(contenido, decodificar),
-            fecha: new Date(Number(mensaje.internalDate)).toISOString(),
-          });
-        } catch (error) {
-          // Un mail que rompe la lectura no frena a los demás ni se pierde: queda anotado
-          paraRevisar.push([PREFIJO_MAIL + id, '', '', cabecera(contenido, 'Subject'), `No se pudo leer: ${error}`]);
-          continue;
-        }
-        if (resultado.estado === 'ok') {
-          const g = resultado.gasto;
-          gastos.push([g.idMensaje, g.fecha.slice(0, 10), g.centavos, g.moneda, 'banco', g.descripcion, Date.now(), '', g.banco, g.medio, g.ultimos4, '']);
-        } else if (resultado.estado === 'revisar') {
-          const fecha = new Date(Number(mensaje.internalDate)).toISOString().slice(0, 10);
-          paraRevisar.push([resultado.idMensaje, fecha, resultado.banco, resultado.asunto, resultado.motivo]);
-        }
-      }
-      // Se guarda página por página: si la ejecución se corta por tiempo, la próxima sigue desde ahí
-      agregar(HOJA_GASTOS, COLUMNAS_GASTOS, gastos);
-      agregar(HOJA_REVISAR, COLUMNAS_REVISAR, paraRevisar);
-      notas.push(...gastos.map((gasto) => String(gasto[COLUMNAS_GASTOS.indexOf('nota')])));
-      pagina = lista.nextPageToken ?? undefined;
-    } while (pagina);
+const aNuevo = (fila: (string | number)[]): Nuevo => ({
+  nota: String(fila[COLUMNAS_GASTOS.indexOf('nota')]),
+  centavos: Number(fila[COLUMNAS_GASTOS.indexOf('centavos')]),
+  moneda: fila[COLUMNAS_GASTOS.indexOf('moneda')] as Moneda,
+});
 
-    propiedades().setProperty(clave_('mailsLeidos'), String(inicio));
-    return notas;
+/** Lee una propiedad de las que se cargaron juntas al empezar la ejecución. */
+type Guardada = (nombre: string) => string | undefined;
+
+/** La fila que le toca a un mail: en "Gastos", en "Revisar" o en ninguna si no es un movimiento. */
+interface Leido {
+  gasto?: (string | number)[];
+  revisar?: string[];
+}
+
+/** Baja un mail de Gmail y lo pasa por el parser de su banco. */
+function leerMensaje(idGmail: string): Leido {
+  const id = PREFIJO_MAIL + idGmail;
+  const mensaje = Gmail!.Users!.Messages!.get('me', idGmail, { format: 'full' });
+  const contenido = mensaje.payload as Parte | undefined;
+  const asunto = cabecera(contenido, 'Subject');
+  const fecha = new Date(Number(mensaje.internalDate)).toISOString();
+  try {
+    const [cuerpo = '', cuerpoAlternativo] = cuerposDe(contenido, decodificar);
+    const resultado = parsearMail({ id, remitente: cabecera(contenido, 'From'), asunto, cuerpo, cuerpoAlternativo, fecha });
+    if (resultado.estado === 'ok') {
+      const g = resultado.gasto;
+      return { gasto: [g.idMensaje, g.fecha.slice(0, 10), g.centavos, g.moneda, 'banco', g.descripcion, Date.now(), '', g.banco, g.medio, g.ultimos4, ''] };
+    }
+    if (resultado.estado === 'revisar') return { revisar: [id, fecha.slice(0, 10), resultado.banco, asunto, resultado.motivo, resultado.texto] };
+    return {};
+  } catch (error) {
+    // Un mail que rompe la lectura no frena a los demás ni se pierde: queda anotado
+    return { revisar: [id, fecha.slice(0, 10), '', asunto, `No se pudo leer: ${error}`, ''] };
   }
+}
+
+/**
+ * Vuelve a leer los mails que quedaron "para revisar": con los parsers corregidos pueden entenderse.
+ * Los que ahora son gastos pasan a "Gastos", los que no son movimientos salen y el resto se queda con su motivo al día.
+ * Va de a tandas, retomando donde quedó la anterior. Devuelve cuántos gastos recuperó.
+ */
+function reintentarRevisar(): number {
+  const todas = filas(HOJA_REVISAR, COLUMNAS_REVISAR);
+  const desde = Math.min(Number(propiedades().getProperty(clave_('reintentoDesde'))) || 0, todas.length);
+  const enGastos = new Set(filas(HOJA_GASTOS, COLUMNAS_GASTOS).map((fila) => fila[0]));
+  const quedan = todas.slice(0, desde);
+  const gastos: (string | number)[][] = [];
+  let hasta = desde;
+  for (let leidos = 0; hasta < todas.length && leidos < MAILS_POR_REINTENTO; hasta++) {
+    const fila = todas[hasta];
+    // Lo que vino de Splitwise no se puede volver a leer desde Gmail
+    if (!fila[0].startsWith(PREFIJO_MAIL)) {
+      quedan.push(fila);
+      continue;
+    }
+    leidos++;
+    let leido: Leido;
+    try {
+      leido = leerMensaje(fila[0].slice(PREFIJO_MAIL.length));
+    } catch {
+      // El mail ya no está en Gmail, o Gmail no respondió: la fila se queda como estaba
+      quedan.push(fila);
+      continue;
+    }
+    if (leido.revisar) quedan.push(leido.revisar);
+    else if (leido.gasto && !enGastos.has(fila[0])) gastos.push(leido.gasto);
+  }
+  const siguiente = quedan.length;
+  quedan.push(...todas.slice(hasta));
+
+  agregar(HOJA_GASTOS, COLUMNAS_GASTOS, gastos);
+  if (todas.length) {
+    const destino = hoja(HOJA_REVISAR, COLUMNAS_REVISAR);
+    destino.getRange(2, 1, todas.length, COLUMNAS_REVISAR.length).clearContent();
+    // Las filas de una hoja vieja traen una columna menos
+    agregar(HOJA_REVISAR, COLUMNAS_REVISAR, quedan.map((fila) => COLUMNAS_REVISAR.map((_, columna) => fila[columna] ?? '')));
+  }
+  if (hasta < todas.length) {
+    propiedades().setProperty(clave_('reintentoDesde'), String(siguiente));
+  } else {
+    propiedades().deleteProperty(clave_('reintentoDesde'));
+    propiedades().setProperty(clave_('lector'), String(VERSION_PARSERS));
+  }
+  return gastos.length;
+}
+
+/**
+ * Busca avisos de los bancos conocidos que todavía no estén en la planilla y los guarda: los que se entienden
+ * en "Gastos" y los que no en "Revisar". Si Gmail no trae ningún mail desconocido, termina sin abrir las hojas.
+ * Devuelve los gastos que sumó y cuántos recuperó de "Revisar" (siempre que se pida, o sola cuando cambiaron los parsers).
+ */
+function leerMails(guardada: Guardada, reintentar: boolean): { nuevos: Nuevo[]; recuperados: number } {
+  const inicio = Date.now();
+  const recuperados = reintentar || guardada('lector') !== String(VERSION_PARSERS) ? reintentarRevisar() : 0;
+
+  // La búsqueda arranca en la última lectura con novedades, con margen: si la lectura automática estuvo frenada, no se pierde nada
+  const ultima = Number(guardada('mailsLeidos'));
+  const desde = Math.max(ultima ? ultima - MARGEN_BUSQUEDA_MS : 0, inicio - DIAS_PRIMERA_LECTURA * MS_POR_DIA);
+  const consulta = `from:(${DOMINIOS.join(' OR ')}) after:${Math.floor(desde / MS_POR_SEGUNDO)}`;
+  const listar = (pagina?: string) => Gmail!.Users!.Messages!.list('me', { q: consulta, maxResults: MENSAJES_POR_PAGINA, pageToken: pagina });
+
+  // Gmail lista primero lo más nuevo: si la primera página es toda conocida, no llegó nada
+  const recordados = new Set<string>(JSON.parse(guardada('mailsVistos') || '[]'));
+  let lista = listar();
+  if ((lista.messages ?? []).every(({ id }) => !id || recordados.has(id))) return { nuevos: [], recuperados };
+
+  const vistos = new Set([...filas(HOJA_GASTOS, COLUMNAS_GASTOS), ...filas(HOJA_REVISAR, COLUMNAS_REVISAR)].map((fila) => fila[0]));
+  const nuevos: Nuevo[] = [];
+  const listados: string[] = [];
+  for (;;) {
+    const gastos: (string | number)[][] = [];
+    const paraRevisar: string[][] = [];
+    for (const { id } of lista.messages ?? []) {
+      if (!id) continue;
+      listados.push(id);
+      if (recordados.has(id) || vistos.has(PREFIJO_MAIL + id)) continue;
+      vistos.add(PREFIJO_MAIL + id);
+      const leido = leerMensaje(id);
+      if (leido.gasto) gastos.push(leido.gasto);
+      else if (leido.revisar) paraRevisar.push(leido.revisar);
+    }
+    // Se guarda página por página: si la ejecución se corta por tiempo, la próxima sigue desde ahí
+    agregar(HOJA_GASTOS, COLUMNAS_GASTOS, gastos);
+    agregar(HOJA_REVISAR, COLUMNAS_REVISAR, paraRevisar);
+    nuevos.push(...gastos.map(aNuevo));
+    if (!lista.nextPageToken) break;
+    lista = listar(lista.nextPageToken);
+  }
+
+  // Recién con todas las páginas resueltas se corre el inicio de la búsqueda y se recuerda lo listado
+  propiedades().setProperties({ [clave_('mailsLeidos')]: String(inicio), [clave_('mailsVistos')]: JSON.stringify(listados.slice(0, IDS_RECORDADOS)) });
+  return { nuevos, recuperados };
 }
 
 function pedirSplitwise(ruta: string, clave: string) {
@@ -144,9 +257,9 @@ const splitwiseConectado = () => !!propiedades().getProperty(clave_('splitwiseCl
 
 /**
  * Trae de Splitwise lo creado, editado o borrado desde la última lectura y lo refleja en "Gastos":
- * agrega lo nuevo, pisa lo editado y marca como borrado lo que ya no corresponde. Devuelve las notas de lo nuevo.
+ * agrega lo nuevo, pisa lo editado y marca como borrado lo que ya no corresponde. Devuelve lo nuevo.
  */
-function leerSplitwise(): string[] {
+function leerSplitwise(): Nuevo[] {
   const clave = propiedades().getProperty(clave_('splitwiseClave'));
   if (!clave) return [];
   const inicio = new Date();
@@ -176,7 +289,7 @@ function leerSplitwise(): string[] {
         if (fila) destino.getRange(fila, COLUMNAS_GASTOS.indexOf('actualizado') + 1, 1, 2).setValues([[Date.now(), SI]]);
       } else if (conversion.tipo === 'revisar' && !revisados.has(conversion.revisar.id)) {
         const r = conversion.revisar;
-        paraRevisar.push([r.id, r.fecha, r.banco, r.asunto, r.motivo]);
+        paraRevisar.push([r.id, r.fecha, r.banco, r.asunto, r.motivo, '']);
       }
     }
     if (pagina.length < GASTOS_POR_PAGINA) break;
@@ -185,35 +298,47 @@ function leerSplitwise(): string[] {
   agregar(HOJA_GASTOS, COLUMNAS_GASTOS, nuevos);
   agregar(HOJA_REVISAR, COLUMNAS_REVISAR, paraRevisar);
   propiedades().setProperty(clave_('splitwiseDesde'), inicio.toISOString());
-  return nuevos.map((gasto) => String(gasto[COLUMNAS_GASTOS.indexOf('nota')]));
+  return nuevos.map(aNuevo);
 }
 
+/** Quién pide la lectura: el disparador de cada minuto, la app al sincronizar o la persona desde el menú. */
+type Origen = 'programado' | 'app' | 'menu';
+
 /**
- * Lee todas las fuentes, de a una ejecución por vez. Devuelve cuántos gastos de banco sumó,
- * las notas de todo lo nuevo y, si alguna fuente falló, un aviso; una fuente caída no frena a la otra.
+ * Lee todas las fuentes, de a una ejecución por vez. Devuelve cuántos gastos de banco sumó, cuántos recuperó
+ * de "Revisar", todo lo nuevo y, si alguna fuente falló, un aviso; una fuente caída no frena a la otra.
+ * Desde el menú además reintenta lo que está en "Revisar"; la pasada programada deja Splitwise para cada tanto.
  */
-function leerTodo(): { nuevos: number; notas: string[]; aviso?: string } {
+function leerTodo(origen: Origen): { nuevos: number; recuperados: number; gastos: Nuevo[]; aviso?: string } {
   const candado = LockService.getScriptLock();
-  if (!candado.tryLock(ESPERA_CANDADO_MS)) return { nuevos: 0, notas: [] };
+  if (!candado.tryLock(ESPERA_CANDADO_MS)) return { nuevos: 0, recuperados: 0, gastos: [] };
   const avisos: string[] = [];
-  const notas: string[] = [];
-  let nuevos = 0;
+  const gastos: Nuevo[] = [];
+  let recuperados = 0;
   try {
+    const todas = propiedades().getProperties();
+    const guardada: Guardada = (nombre) => todas[clave_(nombre)];
     try {
-      notas.push(...leerMails());
-      nuevos = notas.length;
+      const mails = leerMails(guardada, origen === 'menu');
+      gastos.push(...mails.nuevos);
+      recuperados = mails.recuperados;
     } catch (error) {
       avisos.push(`No pude leer los mails: ${error}`);
     }
-    try {
-      notas.push(...leerSplitwise());
-    } catch (error) {
-      avisos.push(`No pude leer Splitwise: ${error}`);
+    const nuevos = gastos.length;
+    // Sin fecha guardada la resta da NaN y la comparación es falsa: se lee
+    const splitwiseReciente = Date.now() - Date.parse(guardada('splitwiseDesde') ?? '') < MINUTOS_ENTRE_SPLITWISE * MS_POR_MINUTO;
+    if (guardada('splitwiseClave') && !(origen === 'programado' && splitwiseReciente)) {
+      try {
+        gastos.push(...leerSplitwise());
+      } catch (error) {
+        avisos.push(`No pude leer Splitwise: ${error}`);
+      }
     }
+    return { nuevos, recuperados, gastos, aviso: avisos.join(' ') || undefined };
   } finally {
     candado.releaseLock();
   }
-  return { nuevos, notas, aviso: avisos.join(' ') || undefined };
 }
 
 /** Clave con la que se firman las notificaciones. Es propia de cada planilla y nunca sale de acá. */
@@ -235,29 +360,114 @@ function configurarAvisos(suscripcion: string, app: string) {
   propiedades().setProperty(clave_('pushApp'), app);
 }
 
-/**
- * Manda una notificación al celular si entre lo nuevo hay algún gasto que las reglas de la persona
- * (las de su última copia) no saben categorizar. La notificación no lleva datos del gasto.
- */
-function avisarSinCategoria(notas: string[]) {
-  const suscripcion = propiedades().getProperty(clave_('pushSuscripcion'));
-  if (!suscripcion || !notas.length) return;
-  let reglas: ReglaDeTexto[] = [];
+/** Un gasto que espera a que el celular pida su notificación, ya con el nombre, el monto y la categoría de las reglas. */
+interface GastoPorAvisar extends Nuevo {
+  /** Nombre de la categoría que le pusieron las reglas; null si hay que preguntar. */
+  categoria: string | null;
+}
+
+/** Corre `tarea` con el candado del script, esperándolo: para cambios cortos sobre lo que comparten dos ejecuciones. */
+function conCandado<T>(tarea: () => T): T {
+  const candado = LockService.getScriptLock();
+  candado.waitLock(ESPERA_AVISOS_MS);
   try {
-    reglas = JSON.parse(leerCopia()).reglas ?? [];
+    return tarea();
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+/** "$ 585", "US$ 14,99", "$ 1.250": los centavos solo cuando los hay. */
+function monto(centavos: number, moneda: Moneda): string {
+  const [entero, decimales] = (Math.abs(centavos) / 100).toFixed(2).split('.');
+  const miles = entero.replace(/\B(?=(\d{3})+$)/g, SEPARADOR_MILES);
+  return `${centavos < 0 ? '-' : ''}${SIMBOLO[moneda]} ${miles}${decimales === SIN_CENTAVOS ? '' : SEPARADOR_DECIMAL + decimales}`;
+}
+
+/**
+ * Deja anotado lo nuevo para que el celular lo pida y le manda el aviso de que hay algo.
+ * La notificación viaja sin contenido (Apps Script no puede cifrarlo): el texto lo pide el celular al recibirla.
+ */
+function avisar(nuevos: Nuevo[]) {
+  // Primero lo que no cuesta nada: la pasada sin novedades no llega a consultar las propiedades
+  if (!nuevos.length) return;
+  const suscripcion = propiedades().getProperty(clave_('pushSuscripcion'));
+  if (!suscripcion) return;
+  let reglas: ReglaDeTexto[] = [];
+  let categorias: { id: string; nombre: string }[] = [];
+  try {
+    ({ reglas = [], categorias = [] } = JSON.parse(leerCopia()));
   } catch {
     // sin copia todavía: todo lo nuevo cuenta como sin categoría
   }
-  if (notas.every((nota) => categoriaPorRegla(nota, reglas))) return;
+  const porAvisar: GastoPorAvisar[] = nuevos.map(({ nota, centavos, moneda }) => {
+    const { categoriaId, ...propio } = aplicarReglas(nota, centavos, reglas);
+    return { ...propio, moneda, categoria: categorias.find((c) => c.id === categoriaId)?.nombre ?? null };
+  });
+  conCandado(() => {
+    const pendientes: GastoPorAvisar[] = JSON.parse(propiedades().getProperty(clave_('avisosPendientes')) || '[]');
+    propiedades().setProperty(clave_('avisosPendientes'), JSON.stringify([...pendientes, ...porAvisar].slice(-AVISOS_GUARDADOS)));
+  });
 
   const { url, cabeceras } = pedidoPush(suscripcion, clavePush(), propiedades().getProperty(clave_('pushApp')) ?? '', Date.now());
   const respuesta = UrlFetchApp.fetch(url, { method: 'post', headers: cabeceras, muteHttpExceptions: true });
   if (HTTP_SUSCRIPCION_VENCIDA.includes(respuesta.getResponseCode())) propiedades().deleteProperty(clave_('pushSuscripcion'));
 }
 
-/** Lo que corre solo cada media hora: lee lo nuevo y avisa si hace falta. */
+/**
+ * Las notificaciones que el celular todavía no mostró, y las da por entregadas. Pocas van de a una
+ * ("Gastaste $ 585 en San Roque"); muchas juntas (el celular estuvo apagado) se resumen en una sola,
+ * con pesos y dólares por separado porque no se suman.
+ */
+function avisosPendientes(): AvisoPendiente[] {
+  const pendientes: GastoPorAvisar[] = conCandado(() => {
+    const guardados = propiedades().getProperty(clave_('avisosPendientes'));
+    propiedades().deleteProperty(clave_('avisosPendientes'));
+    return JSON.parse(guardados || '[]');
+  });
+  if (pendientes.length <= AVISOS_SUELTOS) {
+    return pendientes.map((g) => ({
+      titulo: `Gastaste ${monto(g.centavos, g.moneda)} en ${g.nota}`,
+      cuerpo: g.categoria ? `Lo anoté en ${g.categoria}.` : '¿De qué es? Tocá para decirme.',
+    }));
+  }
+  const totales = (Object.keys(SIMBOLO) as Moneda[])
+    .map((moneda) => ({ moneda, centavos: pendientes.reduce((suma, g) => suma + (g.moneda === moneda ? g.centavos : 0), 0) }))
+    .filter(({ centavos }) => centavos)
+    .map(({ moneda, centavos }) => monto(centavos, moneda));
+  const sinCategoria = pendientes.filter((g) => !g.categoria).length;
+  return [
+    {
+      titulo: `Tenés ${pendientes.length} gastos nuevos`,
+      cuerpo: `${totales.join(' y ')} en total.${sinCategoria ? ` De ${sinCategoria} no sé la categoría: tocá para decirme.` : ''}`,
+    },
+  ];
+}
+
+/** Lo que corre solo cada minuto: lee lo nuevo y avisa de cada gasto que llegó. */
 export function leerProgramado() {
-  avisarSinCategoria(leerTodo().notas);
+  avisar(leerTodo('programado').gastos);
+  rearmarVistaPendiente();
+}
+
+/**
+ * Rearma las hojas legibles si llegó una copia nueva. Se hace acá y no al recibirla,
+ * para que la app no espere y un error de las hojas nunca rompa la sincronización.
+ */
+function rearmarVistaPendiente() {
+  if (!propiedades().getProperty(clave_('vistaPendiente'))) return;
+  // Se borra antes de leer: si llega otra copia mientras tanto, vuelve a quedar pendiente
+  propiedades().deleteProperty(clave_('vistaPendiente'));
+  try {
+    rearmarVista(SpreadsheetApp.getActiveSpreadsheet(), leerCopia());
+  } catch {
+    propiedades().setProperty(clave_('vistaPendiente'), SI);
+  }
+}
+
+/** Menú Gastos > Rearmar hojas: arma ya mismo Movimientos y Resumen con la última copia. */
+export function rearmarHojas() {
+  rearmarVista(SpreadsheetApp.getActiveSpreadsheet(), leerCopia());
 }
 
 function token(): string {
@@ -287,7 +497,7 @@ function guardarCopia(copia: string) {
 
 const leerCopia = () => hoja(HOJA_COPIA, COLUMNAS_COPIA).getDataRange().getValues().slice(1).map((fila) => String(fila[0]).slice(MARCA_TROZO.length)).join('');
 
-function responder(respuesta: Respuesta) {
+function responder(respuesta: Respuesta | RespuestaAvisos) {
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -304,6 +514,8 @@ export function doPost(evento: GoogleAppsScript.Events.DoPost) {
   }
   if (!tokenValido(pedido?.token)) return responder({ ok: false, error: 'token' });
 
+  // Lo pide el celular al recibir una notificación: tiene que ser rápido, sin leer mails ni hojas
+  if (pedido.accion === 'avisos-pendientes') return responder({ ok: true, pendientes: avisosPendientes() });
   if (pedido.accion === 'restaurar') {
     return responder({ ...estadoConexiones(), ok: true, gastos: [], revisar: [], cursor: 0, copia: leerCopia() });
   }
@@ -315,9 +527,12 @@ export function doPost(evento: GoogleAppsScript.Events.DoPost) {
     }
   }
   if (pedido.accion === 'avisos') configurarAvisos(String(pedido.suscripcion ?? ''), String(pedido.app ?? ''));
-  if (pedido.copia) guardarCopia(pedido.copia);
+  if (pedido.copia) {
+    guardarCopia(pedido.copia);
+    propiedades().setProperty(clave_('vistaPendiente'), SI);
+  }
 
-  const { aviso } = leerTodo();
+  const { aviso } = leerTodo('app');
 
   const desde = Number(pedido.desde) || 0;
   const gastos: GastoRemoto[] = filas(HOJA_GASTOS, COLUMNAS_GASTOS)
@@ -393,13 +608,13 @@ export function configurar() {
     if (programada.getHandlerFunction() === FUNCION_PROGRAMADA) ScriptApp.deleteTrigger(programada);
   }
   ScriptApp.newTrigger(FUNCION_PROGRAMADA).timeBased().everyMinutes(MINUTOS_ENTRE_LECTURAS).create();
-  const { nuevos } = leerTodo();
-  mostrarCodigo(`Listo: encontré ${nuevos} gastos en tus mails.`);
+  const { nuevos, recuperados } = leerTodo('menu');
+  mostrarCodigo(`Listo: encontré ${nuevos + recuperados} gastos en tus mails.`);
 }
 
 export function leerAhora() {
-  const { nuevos, aviso } = leerTodo();
-  SpreadsheetApp.getUi().alert(`Encontré ${nuevos} gastos nuevos en tus mails. ${aviso ?? ''}`);
+  const { nuevos, recuperados, aviso } = leerTodo('menu');
+  SpreadsheetApp.getUi().alert(`Encontré ${nuevos} gastos nuevos en tus mails y recuperé ${recuperados} de los que estaban para revisar. ${aviso ?? ''}`);
 }
 
 export function onOpen() {
@@ -407,6 +622,7 @@ export function onOpen() {
     .createMenu('Gastos')
     .addItem('Configurar', 'configurar')
     .addItem('Leer mails ahora', 'leerAhora')
+    .addItem('Rearmar hojas', 'rearmarHojas')
     .addItem('Ver código de vinculación', 'mostrarCodigo')
     .addToUi();
 }

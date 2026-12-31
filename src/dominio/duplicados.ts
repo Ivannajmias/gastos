@@ -23,7 +23,7 @@ export function posiblesDuplicados(gastos: Gasto[]): Pareja[] {
   for (const splitwise of gastos) {
     if (splitwise.origen !== 'splitwise' || !splitwise.pagado || yaUnidos.has(splitwise.id)) continue;
     const candidatos = libres
-      .filter((b) => b.moneda === splitwise.moneda && b.centavos === splitwise.pagado && dias(b.fecha, splitwise.fecha) <= DIAS_DE_MARGEN)
+      .filter((b) => b.moneda === splitwise.moneda && (b.centavosTotal ?? b.centavos) === splitwise.pagado && dias(b.fecha, splitwise.fecha) <= DIAS_DE_MARGEN)
       .sort((a, b) => dias(a.fecha, splitwise.fecha) - dias(b.fecha, splitwise.fecha));
     const banco = candidatos[0];
     if (!banco) continue;

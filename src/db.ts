@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { COLORES, EMOJI_GENERICO, categoriaPorRegla } from './dominio/categorias';
+import { COLORES, EMOJI_GENERICO, sinColoresRepetidos } from './dominio/categorias';
+import { aplicarReglas, calcularParte, categoriaPorRegla, contiene, limpiarNombre, nombreYMonto, normalizar, type ReglaDeTexto } from './dominio/reglas';
 import type { Banco, Medio, Moneda } from './parsers/tipos';
 
 export type { Moneda };
@@ -12,12 +13,19 @@ export interface Gasto {
   id: string;
   /** Día del gasto, AAAA-MM-DD en hora local. */
   fecha: string;
+  /** Lo que le tocó a la persona. Si el gasto fue compartido, lo que se pagó en total está en `centavosTotal`. */
   centavos: number;
+  /** Solo gastos compartidos: el total que se pagó. */
+  centavosTotal?: number;
   moneda: Moneda;
   origen: Origen;
   /** Categoría o subcategoría. null = sin categoría. */
   categoriaId: string | null;
   nota: string;
+  /** El texto tal como llegó del banco, cuando `nota` ya es un nombre limpio o cambiado. Las reglas se comparan contra este. */
+  notaOriginal?: string;
+  /** La persona le cambió el nombre o el monto a mano: las automatizaciones ya no se los tocan. */
+  editado?: boolean;
   actualizado: number;
   /** Solo gastos del banco: cuál fue y con qué se pagó. */
   banco?: Banco;
@@ -41,11 +49,15 @@ export interface Categoria {
   color?: number;
 }
 
-export interface Regla {
+/** "Cuando el gasto diga `texto`: llamalo `alias`, ponelo en `categoriaId`, mi parte es `parte`". Todo opcional salvo el texto. */
+export interface Regla extends ReglaDeTexto {
   id: string;
-  texto: string;
-  categoriaId: string;
 }
+
+/** El texto con el que llegó el gasto: contra este se comparan las reglas. */
+export const textoOriginal = (gasto: Gasto) => gasto.notaOriginal ?? gasto.nota;
+/** Lo que se pagó en total, sea o no compartido. */
+export const totalDe = (gasto: Gasto) => gasto.centavosTotal ?? gasto.centavos;
 
 const CATEGORIAS_INICIALES: [nombre: string, emoji: string, hijos: string[]][] = [
   ['Supermercado', '🛒', []],
@@ -63,8 +75,8 @@ const CATEGORIAS_INICIALES: [nombre: string, emoji: string, hijos: string[]][] =
 /** Textos que ya vienen cargados, por nombre de categoría o subcategoría. Se ven y se borran desde cada categoría. */
 const REGLAS_INICIALES: Record<string, string[]> = {
   Supermercado: ['tienda inglesa', 'disco', 'devoto', 'geant', 'ta-ta', 'tata', 'fresh market', 'el dorado', 'macromercado', 'frog', 'kinko', 'multiahorro', 'supermercado', 'super', 'autoservice', 'almacen', 'feria'],
-  Restaurantes: ['restaurante', 'resto', 'parrilla', 'pizzeria', 'bar', 'la pasiva', 'mcdonalds', 'burger king', 'subway', 'mostaza', 'sushi'],
-  Delivery: ['pedidosya', 'pedidos ya', 'rappi'],
+  Restaurantes: ['restaurante', 'resto', 'parrilla', 'pizzeria', 'bar', 'la pasiva', 'mcdonalds', 'mcdonald', 'arcos dorados', 'burger king', 'subway', 'mostaza', 'sushi'],
+  Delivery: ['pedidosya', 'pedidos ya', 'rappi', 'uber eats'],
   'Panadería y café': ['panaderia', 'confiteria', 'cafe', 'cafeteria', 'starbucks'],
   Nafta: ['ancap', 'petrobras', 'axion', 'ducsa', 'disa', 'nafta'],
   'Taxi y apps': ['uber', 'cabify', 'taxi', 'didi'],
@@ -83,9 +95,26 @@ const REGLAS_INICIALES: Record<string, string[]> = {
   Viajes: ['aeropuerto', 'airbnb', 'booking', 'latam', 'buquebus', 'hotel', 'despegar'],
 };
 
+/** Nombre limpio de las marcas conocidas, por texto de la regla: "DLO*Arcos Dorados UY VIS3" se guarda como "McDonald's". */
+const ALIAS_INICIALES: Record<string, string> = {
+  'tienda inglesa': 'Tienda Inglesa', disco: 'Disco', devoto: 'Devoto', geant: 'Géant', 'ta-ta': 'Ta-Ta', tata: 'Ta-Ta',
+  'fresh market': 'Fresh Market', 'el dorado': 'El Dorado', macromercado: 'Macromercado', frog: 'Frog', kinko: 'Kinko', multiahorro: 'Multiahorro',
+  'la pasiva': 'La Pasiva', mcdonalds: "McDonald's", mcdonald: "McDonald's", 'arcos dorados': "McDonald's", 'burger king': 'Burger King', subway: 'Subway', mostaza: 'Mostaza',
+  pedidosya: 'PedidosYa', 'pedidos ya': 'PedidosYa', rappi: 'Rappi', 'uber eats': 'Uber Eats', starbucks: 'Starbucks',
+  ancap: 'ANCAP', petrobras: 'Petrobras', axion: 'Axion', uber: 'Uber', cabify: 'Cabify', didi: 'DiDi',
+  ute: 'UTE', ose: 'OSE', antel: 'Antel', movistar: 'Movistar', claro: 'Claro', farmashop: 'Farmashop', 'san roque': 'San Roque', casmu: 'CASMU',
+  netflix: 'Netflix', spotify: 'Spotify', disney: 'Disney+', hbo: 'HBO', youtube: 'YouTube', 'prime video': 'Prime Video',
+  mercadolibre: 'Mercado Libre', 'mercado libre': 'Mercado Libre', zara: 'Zara', airbnb: 'Airbnb', booking: 'Booking', latam: 'LATAM', buquebus: 'Buquebus',
+};
+
+/** Textos que se agregaron a REGLAS_INICIALES en la versión 4. Los demás que falten los borró la persona: no se vuelven a crear. */
+const REGLAS_NUEVAS_V4 = ['mcdonald', 'arcos dorados', 'uber eats'];
+
 /** Reglas precargadas para las categorías que existan con esos nombres. */
 function reglasIniciales(categorias: Categoria[]): Regla[] {
-  return categorias.flatMap((c) => (REGLAS_INICIALES[c.nombre] ?? []).map((texto) => ({ id: nuevoId(), texto, categoriaId: c.id })));
+  return categorias.flatMap((c) =>
+    (REGLAS_INICIALES[c.nombre] ?? []).map((texto) => ({ id: nuevoId(), texto, categoriaId: c.id, ...(ALIAS_INICIALES[texto] && { alias: ALIAS_INICIALES[texto] }) })),
+  );
 }
 
 export const nuevoId = () => crypto.randomUUID();
@@ -128,6 +157,35 @@ db.version(3).upgrade(async (tx) => {
   await tx.table('reglas').bulkAdd(nuevas);
 });
 
+// v4: nombres limpios. Las marcas precargadas ganan su nombre y los gastos del banco que siguen con el texto crudo se renombran
+db.version(4).upgrade(async (tx) => {
+  const reglas = tx.table<Regla>('reglas');
+  const actuales = await reglas.toArray();
+  // solo a las que no tienen nombre: no se pisa lo que haya cambiado la persona
+  await reglas.bulkPut(actuales.filter((r) => !r.alias && ALIAS_INICIALES[normalizar(r.texto)]).map((r) => ({ ...r, alias: ALIAS_INICIALES[normalizar(r.texto)] })));
+  const textos = new Set(actuales.map((r) => normalizar(r.texto)));
+  await reglas.bulkAdd(reglasIniciales(await tx.table<Categoria>('categorias').toArray()).filter((r) => REGLAS_NUEVAS_V4.includes(r.texto) && !textos.has(r.texto)));
+
+  const vigentes = await reglas.toArray();
+  await tx
+    .table<Gasto>('gastos')
+    .toCollection()
+    .modify((gasto) => {
+      // un nombre que la limpieza no cambia pudo haberlo escrito la persona: no se toca
+      if (gasto.origen !== 'banco' || gasto.notaOriginal !== undefined || limpiarNombre(gasto.nota) === gasto.nota) return;
+      const { nota, categoriaId } = aplicarReglas(gasto.nota, gasto.centavos, vigentes);
+      gasto.notaOriginal = gasto.nota;
+      gasto.nota = nota;
+      gasto.categoriaId ??= categoriaId;
+    });
+});
+
+// v5: hay más colores; las categorías que compartían color pasan a uno libre
+db.version(5).upgrade(async (tx) => {
+  const tabla = tx.table<Categoria>('categorias');
+  await Promise.all(sinColoresRepetidos(await tabla.toArray()).map(({ id, color }) => tabla.update(id, { color })));
+});
+
 /** Gastos cuya categoría no existe o nunca se eligió: la bandeja "¿de qué es?". */
 export async function sinClasificar(): Promise<Gasto[]> {
   const ids = new Set(await db.categorias.toCollection().primaryKeys());
@@ -143,19 +201,56 @@ export function clasificar(gasto: Gasto, categoriaId: string, recordar: boolean)
     const actualizado = Date.now();
     await db.gastos.update(gasto.id, { categoriaId, actualizado });
     if (!recordar) return;
-    const regla = { id: nuevoId(), texto: gasto.nota, categoriaId };
+    // el nombre limpio del texto original: si la nota ya es un nombre puesto por otra regla, no aparece en los próximos
+    const regla = { id: nuevoId(), texto: limpiarNombre(textoOriginal(gasto)), categoriaId };
     await db.reglas.add(regla);
-    const parecidos = (await sinClasificar()).filter((g) => categoriaPorRegla(g.nota, [regla]));
+    const parecidos = (await sinClasificar()).filter((g) => contiene(textoOriginal(g), regla.texto));
     await db.gastos.bulkUpdate(parecidos.map((g) => ({ key: g.id, changes: { categoriaId, actualizado } })));
   });
 }
 
-/** Borra la categoría con sus subcategorías y reglas. Sus gastos quedan sin categoría. */
+/** Lo que una automatización nueva hace además de buscar el texto. Lo que no se pasa queda como estaba. */
+export type CambioDeRegla = Partial<Pick<Regla, 'alias' | 'parte'>> & { categoriaId?: string };
+
+/**
+ * Guarda una automatización: "cuando el gasto diga `texto`, hacé esto". Si ya había una con ese texto, le suma lo nuevo.
+ * Con `aExistentes`, también la aplica a los gastos ya cargados que digan ese texto: el nombre y la parte, a los del banco
+ * que la persona no tocó a mano; la categoría, a los que no tienen o tienen la que les habían puesto las reglas.
+ */
+export function recordarAutomatizacion(texto: string, cambio: CambioDeRegla, aExistentes: boolean) {
+  return db.transaction('rw', db.gastos, db.reglas, async () => {
+    const reglas = await db.reglas.toArray();
+    const existente = reglas.find((r) => normalizar(r.texto) === normalizar(texto));
+    await db.reglas.put({ id: nuevoId(), categoriaId: null, ...existente, ...cambio, texto });
+    if (!aExistentes) return;
+
+    const actualizado = Date.now();
+    const cambios = (await db.gastos.toArray())
+      .filter((g) => contiene(textoOriginal(g), texto))
+      .map((g) => {
+        const renombra = g.origen === 'banco' && !g.editado;
+        const eraAutomatica = !g.categoriaId || g.categoriaId === categoriaPorRegla(textoOriginal(g), reglas);
+        return {
+          key: g.id,
+          changes: {
+            ...(renombra && nombreYMonto(textoOriginal(g), totalDe(g), cambio.alias ?? g.nota, cambio.parte ? calcularParte(totalDe(g), cambio.parte) : g.centavos)),
+            ...(cambio.categoriaId && eraAutomatica && { categoriaId: cambio.categoriaId }),
+            actualizado,
+          },
+        };
+      });
+    await db.gastos.bulkUpdate(cambios);
+  });
+}
+
+/** Borra la categoría con sus subcategorías y sus reglas (las que además cambian el nombre o la parte siguen, sin categoría). Sus gastos quedan sin categoría. */
 export function borrarCategoria(id: string) {
   return db.transaction('rw', db.gastos, db.categorias, db.reglas, async () => {
     const ids = [id, ...(await db.categorias.where('padreId').equals(id).primaryKeys())];
     await db.gastos.filter((g) => ids.includes(g.categoriaId ?? '')).modify({ categoriaId: null, actualizado: Date.now() });
-    await db.reglas.filter((r) => ids.includes(r.categoriaId)).delete();
+    const deLaCategoria = (r: Regla) => ids.includes(r.categoriaId ?? '');
+    await db.reglas.filter((r) => deLaCategoria(r) && !r.alias && !r.parte).delete();
+    await db.reglas.filter(deLaCategoria).modify({ categoriaId: null });
     await db.categorias.bulkDelete(ids);
   });
 }

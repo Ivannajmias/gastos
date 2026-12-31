@@ -1,0 +1,46 @@
+/* Estilos de navegacion. */
+
+/* Aviso de versión nueva: arriba de la pantalla, sin tapar nada */
+.aviso-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-lg);
+  background: var(--superficie);
+}
+
+.aviso-version > span {
+  display: grid;
+  gap: 2px;
+}
+
+.aviso-version small {
+  color: var(--tenue);
+}
+
+/* Para Ajustes: versión instalada y botón para buscar una nueva */
+.version-app {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.version-app > small:first-child {
+  color: var(--tenue);
+}
+
+/* Camino discreto a los repetidos por los que ya se preguntó: no es un cartel */
+.repasar {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tenue);
+  font-size: var(--letra-sm);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: underline;
+}

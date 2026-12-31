@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useAtras } from '../navegacion';
 
 /** Cuánto hay que mover el dedo, en píxeles, para decidir si el gesto es hacia abajo o hacia un costado. */
 const UMBRAL_EJE = 10;
@@ -29,12 +30,14 @@ function desplazamiento(desde: Element, hoja: Element) {
   return { bajado, deCostado };
 }
 
-/** Panel que sube desde abajo. Se cierra tocando afuera o arrastrándolo hacia abajo. */
+/** Panel que sube desde abajo. Se cierra tocando afuera, arrastrándolo hacia abajo o con el botón Atrás del celular. */
 export function Hoja({ alCerrar, alDeslizar, children }: Props) {
   const hoja = useRef<HTMLDivElement>(null);
   // Los gestos se escuchan una sola vez; así siempre llaman a las funciones del último dibujado
   const acciones = useRef({ alCerrar, alDeslizar });
   acciones.current = { alCerrar, alDeslizar };
+  // El botón Atrás del celular cierra la hoja igual que tocar afuera
+  useAtras(true, alCerrar);
 
   useEffect(() => {
     const el = hoja.current!;

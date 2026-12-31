@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsearMail } from './index';
-import { cabecera, cuerpoDe, htmlATexto, type Parte } from './mime';
+import { cabecera, cuerposDe, htmlATexto, type Parte } from './mime';
 
 // El "decodificador" de prueba devuelve el dato tal cual y anota el charset pedido.
 const pedidos: string[] = [];
@@ -23,7 +23,18 @@ describe('htmlATexto', () => {
   });
 });
 
-describe('cuerpoDe', () => {
+// Inventado: la misma forma que un aviso de consumo de Itaú, con negritas que parten el número de tarjeta.
+const HTML_ITAU = `<html><head><title>Aviso</title></head><body><!-- plantilla 7 -->
+<h3>Aviso de consumo aprobado con tarjeta de cr&eacute;dito</h3>
+<p>Se aprob&oacute; un consumo con su tarjeta de cr&eacute;dito</p><p>Detalles:</p>
+<p><b>VISA</b>&nbsp;nro. ***<b>1234</b><br>Importe:&#160;<b>585.0</b> <strong>UYU</strong><br>Comercio:&zwnj; ALMACEN <span>EL FARO</span> MONTE</p>
+<p>Adem&aacute;s ingresando con tu documento y contrase&ntilde;a, a www.itau.com.uy pod&eacute;s ver el detalle.</p></body></html>`;
+const ASUNTO_ITAU = 'Aviso de consumo aprobado con tarjeta de crédito';
+const itau = (cuerpos: string[], asunto = ASUNTO_ITAU) =>
+  parsearMail({ id: 'm', remitente: 'Itaú Comunicaciones <comunicaciones@itau.com.uy>', asunto, cuerpo: cuerpos[0] ?? '', cuerpoAlternativo: cuerpos[1], fecha: '2026-12-30T00:00:00Z' });
+const GASTO_ITAU = { estado: 'ok', gasto: { medio: 'credito', centavos: 58500, moneda: 'UYU', descripcion: 'ALMACEN EL FARO MONTE', ultimos4: '1234' } };
+
+describe('cuerposDe', () => {
   const mensaje: Parte = {
     mimeType: 'multipart/alternative',
     headers: [{ name: 'From', value: 'Banco <a@b.uy>' }],
@@ -33,22 +44,26 @@ describe('cuerpoDe', () => {
     ],
   };
 
-  it('prefiere el texto plano y respeta su charset', () => {
-    expect(cuerpoDe(mensaje, decodificar)).toBe('plano');
-    expect(pedidos.at(-1)).toBe('ISO-8859-1');
+  it('devuelve el texto plano y después el HTML, cada uno con su charset', () => {
+    expect(cuerposDe(mensaje, decodificar)).toEqual(['plano', 'html']);
+    expect(pedidos.slice(-2)).toEqual(['ISO-8859-1', 'utf-8']);
+  });
+  it('saltea una parte de texto plano vacía', () => {
+    const planoVacio: Parte = { mimeType: 'multipart/alternative', parts: [{ mimeType: 'text/plain', body: { data: ' \n' } }, mensaje.parts![1]] };
+    expect(cuerposDe(planoVacio, decodificar)).toEqual(['html']);
   });
   it('sin texto plano convierte el HTML, aunque esté anidado', () => {
     const soloHtml: Parte = { mimeType: 'multipart/mixed', parts: [{ mimeType: 'multipart/related', parts: [mensaje.parts![1]] }] };
-    expect(cuerpoDe(soloHtml, decodificar)).toBe('html');
+    expect(cuerposDe(soloHtml, decodificar)).toEqual(['html']);
     expect(pedidos.at(-1)).toBe('utf-8');
   });
-  it('sin cuerpo devuelve vacío', () => expect(cuerpoDe({ mimeType: 'multipart/mixed' }, decodificar)).toBe(''));
+  it('sin cuerpo devuelve vacío', () => expect(cuerposDe({ mimeType: 'multipart/mixed' }, decodificar)).toEqual([]));
   it('cabecera sin distinguir mayúsculas', () => expect(cabecera(mensaje, 'from')).toBe('Banco <a@b.uy>'));
 });
 
 describe('de punta a punta', () => {
   it('un mail solo HTML de Santander termina en gasto', () => {
-    const cuerpo = cuerpoDe({ mimeType: 'text/html', body: { data: HTML_SANTANDER } }, decodificar);
+    const [cuerpo] = cuerposDe({ mimeType: 'text/html', body: { data: HTML_SANTANDER } }, decodificar);
     const r = parsearMail({ id: 'm', remitente: 'x@notificaciones.santander.com.uy', asunto: 'Aviso: uso de tarjeta de CREDITO', cuerpo, fecha: '2026-12-30T00:00:00Z' });
     expect(r).toMatchObject({ estado: 'ok', gasto: { centavos: 7200, moneda: 'UYU', descripcion: 'KIOSCO Nº 7', ultimos4: '9876' } });
   });
@@ -56,5 +71,22 @@ describe('de punta a punta', () => {
     const cuerpo = 'VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO Adem\uFFFDs ingresando con tu documento';
     const r = parsearMail({ id: 'm', remitente: 'comunicaciones@itau.com.uy', asunto: 'Aviso', cuerpo, fecha: '2026-12-30T00:00:00Z' });
     expect(r).toMatchObject({ estado: 'ok', gasto: { descripcion: 'ALMACEN EL FARO' } });
+  });
+  it('Itaú solo HTML, con negritas que parten el número, entidades y comentarios', () => {
+    expect(itau(cuerposDe({ mimeType: 'text/html', body: { data: HTML_ITAU } }, decodificar))).toMatchObject(GASTO_ITAU);
+  });
+  it('Itaú con una parte de texto plano inútil y el HTML bueno', () => {
+    const mensaje: Parte = {
+      mimeType: 'multipart/alternative',
+      parts: [
+        { mimeType: 'text/plain', body: { data: 'Este mensaje solo se puede ver en HTML.' } },
+        { mimeType: 'text/html', body: { data: HTML_ITAU } },
+      ],
+    };
+    expect(itau(cuerposDe(mensaje, decodificar))).toMatchObject(GASTO_ITAU);
+  });
+  it('un mail de Itaú que no es un movimiento no va a revisar', () => {
+    const cuerpos = cuerposDe({ mimeType: 'text/html', body: { data: '<p>Detectamos un inicio de sesi&oacute;n en tu cuenta.</p>' } }, decodificar);
+    expect(itau(cuerpos, 'Alerta por inicio de sesión')).toEqual({ estado: 'ajeno' });
   });
 });

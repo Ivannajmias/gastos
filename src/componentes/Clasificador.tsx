@@ -6,25 +6,29 @@ import { ChipsCategoria } from './ChipsCategoria';
 import { Hoja } from './Hoja';
 
 interface Props {
-  /** Gastos sin categoría, del más nuevo al más viejo. */
+  /** Gastos sin categoría por los que todavía no se preguntó, del más nuevo al más viejo. */
   pendientes: Gasto[];
+  /** Cuántos quedaron sin categoría porque ya se preguntó por ellos y no hubo respuesta. */
+  sinResponder: number;
   categorias: Categoria[];
+  /** La persona no sabe de qué es: no se le vuelve a preguntar por ese gasto. */
+  alSaltar: (gasto: Gasto) => void;
   alCerrar: () => void;
 }
 
-/** Bandeja "¿de qué es este gasto?": muestra de a uno los que la app no supo categorizar. */
-export function Clasificador({ pendientes, categorias, alCerrar }: Props) {
-  const [salteados, setSalteados] = useState<string[]>([]);
+/** Bandeja "¿de qué es este gasto?": muestra de a uno, y una sola vez, los que la app no supo categorizar. */
+export function Clasificador({ pendientes, sinResponder, categorias, alSaltar, alCerrar }: Props) {
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
   const [recordar, setRecordar] = useState(true);
-  const gasto = pendientes.find((g) => !salteados.includes(g.id));
+  const gasto = pendientes[0];
 
   if (!gasto) {
     return (
       <Hoja alCerrar={alCerrar}>
         <div className="clasificador">
           <p className="vacio-emoji">🎉</p>
-          <h2>¡Todo clasificado!</h2>
+          <h2>{sinResponder ? '¡Listo!' : '¡Todo clasificado!'}</h2>
+          {sinResponder > 0 && <p className="ayuda">Los que no supiste no te los vuelvo a preguntar. Están en Movimientos, filtrando por «Sin categoría».</p>}
           <button className="principal" onClick={alCerrar}>
             Listo
           </button>
@@ -41,9 +45,11 @@ export function Clasificador({ pendientes, categorias, alCerrar }: Props) {
     setRecordar(true);
   }
 
+  /** Pasa al siguiente; en el último no queda nada por preguntar y la bandeja se cierra. */
   function saltar() {
-    setSalteados([...salteados, gasto!.id]);
     setCategoriaId(null);
+    if (pendientes.length === 1) return alCerrar();
+    alSaltar(gasto!);
   }
 
   return (

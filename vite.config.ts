@@ -7,12 +7,16 @@ const COLOR_APP = '#0f766e';
 export default defineConfig({
   // Rutas relativas: la app funciona igual en la raíz de un dominio o en una subcarpeta
   base: './',
+  // Cuándo se armó esta versión: Ajustes lo muestra para saber cuál está instalada
+  define: { __VERSION__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // La versión nueva se descarga y espera: src/actualizacion.ts decide cuándo cambiar a ella, para no recargar a mitad de algo
+      registerType: 'prompt',
       // Suma al service worker generado el código que muestra las notificaciones
-      workbox: { importScripts: ['avisos-sw.js'], globPatterns: ['**/*.{js,css,html,woff2}'] },
+      // clientsClaim: recién instalada, la app queda lista para usarse sin conexión sin tener que reabrirla
+      workbox: { importScripts: ['avisos-sw.js'], globPatterns: ['**/*.{js,css,html,woff2}'], clientsClaim: true },
       includeAssets: ['icono.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Gastos',

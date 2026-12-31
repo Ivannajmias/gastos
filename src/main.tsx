@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import './estilos.css';
+import './estilos/categorias.css';
+import './estilos/reparto.css';
+import './estilos/automatizaciones.css';
+import './estilos/navegacion.css';
 import { aplicarTema } from './tema';
 
 // Antes de dibujar, para que no parpadee el tema equivocado

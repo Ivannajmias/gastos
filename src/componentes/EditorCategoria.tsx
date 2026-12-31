@@ -1,10 +1,24 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { borrarCategoria, db, nuevoId, type Categoria, type Regla } from '../db';
-import { COLORES, EMOJI_GENERICO } from '../dominio/categorias';
+import { EMOJI_GENERICO, NOMBRES_COLOR, primerEmoji } from '../dominio/categorias';
 import { Hoja } from './Hoja';
 import { Icono, conColor } from './Icono';
 
-const EMOJIS = ['🛒', '🍔', '☕', '🚌', '🚗', '⛽', '🏠', '💡', '📱', '💊', '🏋️', '🎉', '🎬', '✈️', '👕', '🎁', '🐶', '📚', '👶', '💇', '🔧', '🏦', '🍺', '📦'];
+/** Emojis sugeridos, por tema. Cualquier otro se escribe en el campo "Otro". */
+const EMOJIS: [tema: string, emojis: string[]][] = [
+  ['Comida', ['🛒', '🍔', '🍕', '☕', '🍺', '🍷', '🥐', '🍎', '🧉']],
+  ['Transporte', ['🚌', '🚗', '⛽', '🚕', '🚲', '🏍️', '✈️', '🧳']],
+  ['Casa', ['🏠', '💡', '💧', '🔥', '📱', '📶', '🔧', '🛋️', '🧹']],
+  ['Salud y cuidado', ['💊', '🩺', '🦷', '💇', '💅', '🧴']],
+  ['Deporte', ['⚽', '🏀', '🎾', '🏐', '🏋️', '🏃', '🏊', '🧘']],
+  ['Salidas y ocio', ['🎉', '🎬', '🎵', '🎮', '🎭', '🏖️', '📺']],
+  ['Compras y regalos', ['👕', '👟', '🎁', '💍', '🛍️', '📦']],
+  ['Familia y mascotas', ['👶', '🧸', '🐶', '🐱', '🐾']],
+  ['Estudio y trabajo', ['📚', '🎓', '✏️', '💻', '💼']],
+  ['Plata', ['🏦', '💳', '💰', '📈', '🧾', '❤️']],
+];
+
+type Selector = 'emoji' | 'color';
 
 interface Props {
   categoria: Categoria;
@@ -19,7 +33,45 @@ export function EditorCategoria({ categoria, hijos, reglas, alCerrar }: Props) {
   const [subcategoria, setSubcategoria] = useState('');
   const [texto, setTexto] = useState('');
   const [destino, setDestino] = useState(categoria.id);
+  const [abierto, setAbierto] = useState<Selector | null>(null);
+  const [otro, setOtro] = useState('');
+  const botones = useRef<Partial<Record<Selector, HTMLButtonElement | null>>>({});
+  const emoji = categoria.emoji || EMOJI_GENERICO;
+  const color = categoria.color ?? 0;
   const cambiar = (cambios: Partial<Categoria>) => db.categorias.update(categoria.id, cambios);
+
+  /** Guarda lo elegido, pliega el selector y devuelve el foco al botón que lo abrió. */
+  function elegir(cambios: Partial<Categoria>) {
+    cambiar(cambios);
+    if (abierto) botones.current[abierto]?.focus();
+    setAbierto(null);
+    setOtro('');
+  }
+
+  /** Lo escrito en "Otro" se guarda apenas trae un emoji; si no, queda a la vista con su aviso. */
+  function escribirOtro(valor: string) {
+    const escrito = primerEmoji(valor);
+    if (escrito) elegir({ emoji: escrito });
+    else setOtro(valor);
+  }
+
+  /** Botón de una fila compacta: muestra lo elegido y despliega o pliega su selector. */
+  const boton = (selector: Selector, titulo: string, valor: ReactNode) => (
+    <button
+      type="button"
+      className="aspecto"
+      ref={(el) => void (botones.current[selector] = el)}
+      aria-expanded={abierto === selector}
+      aria-controls={`selector-${selector}`}
+      onClick={() => setAbierto(abierto === selector ? null : selector)}
+    >
+      <span className="aspecto-titulo">{titulo}</span>
+      {valor}
+      <span className="aspecto-flecha" aria-hidden="true">
+        ▾
+      </span>
+    </button>
+  );
 
   async function agregarSubcategoria(evento: FormEvent) {
     evento.preventDefault();
@@ -45,7 +97,7 @@ export function EditorCategoria({ categoria, hijos, reglas, alCerrar }: Props) {
     <Hoja alCerrar={alCerrar}>
       <div className="editor">
         <div className="fila">
-          <Icono aspecto={{ emoji: categoria.emoji || EMOJI_GENERICO, color: categoria.color ?? 0 }} />
+          <Icono aspecto={{ emoji, color }} />
           <input
             aria-label="Nombre de la categoría"
             key={categoria.nombre}
@@ -54,26 +106,63 @@ export function EditorCategoria({ categoria, hijos, reglas, alCerrar }: Props) {
           />
         </div>
 
-        <div className="chips" role="group" aria-label="Emoji">
-          {EMOJIS.map((emoji) => (
-            <button key={emoji} className="chip emoji" aria-pressed={emoji === categoria.emoji} onClick={() => cambiar({ emoji })}>
-              {emoji}
-            </button>
-          ))}
+        <div className="aspectos">
+          {boton('emoji', 'Emoji', <span className="aspecto-valor">{emoji}</span>)}
+          {boton(
+            'color',
+            'Color',
+            <>
+              <span className="aspecto-muestra" style={conColor(color)} aria-hidden="true" />
+              <span className="aspecto-valor">{NOMBRES_COLOR[color]}</span>
+            </>,
+          )}
         </div>
 
-        <div className="chips" role="group" aria-label="Color">
-          {Array.from({ length: COLORES }, (_, color) => (
-            <button
-              key={color}
-              className="muestra"
-              style={conColor(color)}
-              aria-label={`Color ${color + 1}`}
-              aria-pressed={color === (categoria.color ?? 0)}
-              onClick={() => cambiar({ color })}
-            />
-          ))}
-        </div>
+        {abierto === 'emoji' && (
+          <div id="selector-emoji" className="selector">
+            {EMOJIS.map(([tema, emojis]) => (
+              <div key={tema} className="chips" role="group" aria-label={tema}>
+                <small>{tema}</small>
+                {emojis.map((e) => (
+                  <button key={e} type="button" className="chip emoji" aria-pressed={e === emoji} onClick={() => elegir({ emoji: e })}>
+                    {e}
+                  </button>
+                ))}
+              </div>
+            ))}
+            <label className="campo">
+              Otro
+              <input
+                value={otro}
+                placeholder="Escribí o pegá un emoji"
+                autoComplete="off"
+                aria-invalid={!!otro.trim()}
+                aria-describedby="ayuda-otro"
+                onChange={(e) => escribirOtro(e.target.value)}
+              />
+            </label>
+            <p id="ayuda-otro" className={otro.trim() ? 'ayuda error' : 'ayuda'} role="status">
+              {otro.trim() ? 'Eso no es un emoji. Borralo y elegí uno del teclado de emojis de tu celular.' : 'Abrí el teclado de emojis de tu celular (la carita) y tocá el que quieras.'}
+            </p>
+          </div>
+        )}
+
+        {abierto === 'color' && (
+          <div id="selector-color" className="selector chips" role="group" aria-label="Color">
+            {NOMBRES_COLOR.map((nombre, indice) => (
+              <button
+                key={nombre}
+                type="button"
+                className="muestra"
+                style={conColor(indice)}
+                aria-label={nombre}
+                title={nombre}
+                aria-pressed={indice === color}
+                onClick={() => elegir({ color: indice })}
+              />
+            ))}
+          </div>
+        )}
 
         <h3>Subcategorías</h3>
         <p className="ayuda">Para dividir esta categoría en partes. Son opcionales.</p>

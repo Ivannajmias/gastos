@@ -1,16 +1,22 @@
+import { useState } from 'react';
 import { db, unirDuplicado } from '../db';
 import type { Pareja } from '../dominio/duplicados';
 import { formatearMonto, nombreDia } from '../dominio/formato';
+import { clavePareja } from '../dominio/preguntados';
 import { Hoja } from './Hoja';
 
 interface Props {
   parejas: Pareja[];
+  /** La persona no sabe si es el mismo: no se le vuelve a preguntar por esa pareja. */
+  alSaltar: (pareja: Pareja) => void;
   alCerrar: () => void;
 }
 
 /** Pregunta, de a una, si un gasto del banco y uno de Splitwise son el mismo. Nunca une sin preguntar. */
-export function Repetidos({ parejas, alCerrar }: Props) {
-  const pareja = parejas[0];
+export function Repetidos({ parejas, alSaltar, alCerrar }: Props) {
+  const [salteadas, setSalteadas] = useState<string[]>([]);
+  const restantes = parejas.filter((p) => !salteadas.includes(clavePareja(p)));
+  const pareja = restantes[0];
   if (!pareja) {
     return (
       <Hoja alCerrar={alCerrar}>
@@ -28,10 +34,16 @@ export function Repetidos({ parejas, alCerrar }: Props) {
   const { banco, splitwise } = pareja;
   const monto = (centavos: number) => formatearMonto(centavos, splitwise.moneda);
 
+  /** Pasa a la pareja siguiente sin responder por esta. */
+  function saltar() {
+    setSalteadas([...salteadas, clavePareja(pareja)]);
+    alSaltar(pareja);
+  }
+
   return (
-    <Hoja alCerrar={alCerrar}>
+    <Hoja alCerrar={alCerrar} alDeslizar={(sentido) => sentido > 0 && restantes.length > 1 && saltar()}>
       <div className="clasificador">
-        <small>{parejas.length === 1 ? 'Queda 1 posible repetido' : `Quedan ${parejas.length} posibles repetidos`}</small>
+        <small>{restantes.length === 1 ? 'Queda 1 posible repetido' : `Quedan ${restantes.length} posibles repetidos`}</small>
         <h2>¿Es el mismo gasto?</h2>
         <div className="pendiente">
           <small>En tu banco</small>
@@ -51,7 +63,7 @@ export function Repetidos({ parejas, alCerrar }: Props) {
           Si es el mismo, cuento solo tu parte: <strong>{monto(splitwise.centavos)}</strong>. El resto te lo deben.
         </p>
         <div className="acciones">
-          <button onClick={alCerrar}>Ahora no</button>
+          {restantes.length > 1 ? <button onClick={saltar}>No sé, el siguiente</button> : <button onClick={alCerrar}>Ahora no</button>}
           <button onClick={() => db.gastos.update(banco.id, { sinDuplicado: true, actualizado: Date.now() })}>Son distintos</button>
           <button className="principal" onClick={() => unirDuplicado(banco, splitwise)}>
             Es el mismo

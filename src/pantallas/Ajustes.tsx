@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent } from 'react';
+import { VersionApp } from '../componentes/Actualizacion';
+import { Automatizaciones } from '../componentes/Automatizaciones';
 import { Conexion } from '../componentes/Conexion';
 import { EditorCategoria } from '../componentes/EditorCategoria';
 import { Icono } from '../componentes/Icono';
 import { db, nuevoId, type Categoria, type Regla } from '../db';
-import { COLORES, EMOJI_GENERICO, arbol, aspecto } from '../dominio/categorias';
+import { EMOJI_GENERICO, arbol, aspecto, colorLibre } from '../dominio/categorias';
 import { hoy } from '../dominio/formato';
 import type { EstadoSincronizacion } from '../sincronizar';
 import { TEMAS, guardarTema, temaGuardado, type Tema } from '../tema';
@@ -44,7 +46,7 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
 
   async function crearCategoria() {
     const id = nuevoId();
-    await db.categorias.add({ id, nombre: CATEGORIA_NUEVA, padreId: null, emoji: EMOJI_GENERICO, color: ramas.length % COLORES });
+    await db.categorias.add({ id, nombre: CATEGORIA_NUEVA, padreId: null, emoji: EMOJI_GENERICO, color: colorLibre(categorias) });
     setEditandoId(id);
   }
 
@@ -113,6 +115,8 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
         <button onClick={crearCategoria}>+ Nueva categoría</button>
       </section>
 
+      <Automatizaciones categorias={categorias} reglas={reglas} />
+
       <section className="tarjeta ajuste">
         <h2>Copia de seguridad</h2>
         <p className="ayuda">Si vinculaste tu planilla, la copia se guarda sola ahí. Si no, los gastos están solo en este celular: guardá una copia cada tanto.</p>
@@ -129,6 +133,8 @@ export function Ajustes({ categorias, reglas, sincronizacion, alSincronizar }: P
 
       {/* Al final: se configura una sola vez */}
       <Conexion estado={sincronizacion} alCambiar={alSincronizar} />
+
+      <VersionApp />
 
       {editando && <EditorCategoria categoria={editando.categoria} hijos={editando.hijos} reglas={reglasDe(editando)} alCerrar={() => setEditandoId(null)} />}
     </>

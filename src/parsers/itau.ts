@@ -1,28 +1,32 @@
 import type { Medio, ResultadoBanco } from './tipos';
 import { MONTO, MOTIVO_FORMATO, aCentavos, aMoneda, aplanar, motivoMoneda, motivoMonto } from './texto';
 
-// "Adem.s": si el mail llega con otra codificación, la tilde viene rota
-const FIN = String.raw`\s*(?:Adem.s|$)`;
+// Separador entre una etiqueta y su valor. Además de espacios admite asteriscos: los números vienen
+// enmascarados ("***1234"), una negrita del HTML puede cortar justo ahí ("*** 1234") y la versión
+// de texto plano de un mail HTML suele marcar las negritas con asteriscos ("*585.0 UYU*").
+const S = String.raw`[\s*]`;
+// "Adem.s": la tilde puede llegar rota (uno o dos caracteres) si el mail viene con otra codificación
+const FIN = String.raw`${S}*(?:Adem\S{1,2}s\s|$)`;
 
 const AVISOS: { medio: Medio; patron: RegExp }[] = [
   {
     medio: 'credito',
     patron: new RegExp(
-      String.raw`nro\.\s*\*+(?<ultimos4>\d{4})\s+Importe:\s*(?<monto>${MONTO})\s+(?<moneda>\S+)\s+Comercio:\s*(?<descripcion>.+?)${FIN}`,
+      String.raw`nro\.${S}*(?<ultimos4>\d{4})${S}+Importe:${S}*(?<monto>${MONTO})${S}+(?<moneda>[^\s*]+)${S}+Comercio:${S}*(?<descripcion>.+?)${FIN}`,
       'i',
     ),
   },
   {
     medio: 'debito',
     patron: new RegExp(
-      String.raw`terminada en\s+(?<ultimos4>\d{4})\s*\.\s*Realizado en\s+(?<descripcion>.+?)\s+Monto:\s*(?<monto>${MONTO})\s+(?<moneda>[^\s.]+)`,
+      String.raw`terminada en${S}+(?<ultimos4>\d{4})${S}*\.${S}*Realizado en${S}+(?<descripcion>.+?)${S}+Monto:${S}*(?<monto>${MONTO})${S}+(?<moneda>[^\s.*]+)`,
       'i',
     ),
   },
   {
     medio: 'transferencia',
     patron: new RegExp(
-      String.raw`desde la cuenta\s+\*+(?<ultimos4>\d{4})\s+Importe:\s*(?<monto>${MONTO})\s+(?<moneda>\S+)\s+Cuenta destino:\s*(?<cuenta>\S+)(?:\s+Banco\/Instituci.n destino:\s*(?<destino>.+?))?${FIN}`,
+      String.raw`desde la cuenta${S}+(?<ultimos4>\d{4})${S}+Importe:${S}*(?<monto>${MONTO})${S}+(?<moneda>[^\s*]+)${S}+Cuenta destino:${S}*(?<cuenta>[^\s*]+)(?:${S}+Banco\/Instituci\S{1,2}n destino:${S}*(?<destino>.+?))?${FIN}`,
       'i',
     ),
   },

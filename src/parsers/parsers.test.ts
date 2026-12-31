@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { parsearMail, type Mail } from './index';
+import { MOTIVO_RECHAZO, parsearMail, type Mail } from './index';
 import { aCentavos } from './texto';
 
 // Todos los datos son inventados: mismos formatos que los avisos reales, otros números y comercios.
 const PIE = 'Además ingresando con tu documento y contraseña, a www.itau.com.uy podés ver el detalle\nde todos tus movimientos.\n\nItaú';
 
+const ASUNTO_CREDITO = 'Aviso de consumo aprobado con tarjeta de crédito';
+
 const mail = (parcial: Partial<Mail>): Mail => ({
   id: 'msg-1',
   remitente: 'Itaú Comunicaciones <comunicaciones@itau.com.uy>',
-  asunto: 'Aviso',
+  asunto: ASUNTO_CREDITO,
   cuerpo: '',
   fecha: '2026-03-01T01:30:00Z',
   ...parcial,
 });
 
-const itau = (cuerpo: string, asunto = 'Aviso') => parsearMail(mail({ cuerpo: `${cuerpo}\n\n${PIE}`, asunto }));
+const itau = (cuerpo: string, asunto = ASUNTO_CREDITO) => parsearMail(mail({ cuerpo: `${cuerpo}\n\n${PIE}`, asunto }));
 
 const santander = (cuerpo: string, asunto = 'Aviso: uso de tarjeta de CREDITO') =>
   parsearMail(mail({ remitente: 'Banco Santander <notificaciones@notificaciones.santander.com.uy>', asunto, cuerpo }));
@@ -95,12 +97,68 @@ describe('Itaú', () => {
 
   it('moneda desconocida va a revisar', () => {
     const r = itau('VISA nro. ***1234 Importe: 10.00 EUR Comercio: CAFE PARIS');
-    expect(r).toEqual({ estado: 'revisar', idMensaje: 'msg-1', banco: 'itau', asunto: 'Aviso', motivo: 'Moneda desconocida: EUR' });
+    expect(r).toMatchObject({ estado: 'revisar', idMensaje: 'msg-1', banco: 'itau', asunto: ASUNTO_CREDITO, motivo: 'Moneda desconocida: EUR' });
   });
 
-  it('aviso con otro formato va a revisar, no se descarta', () => {
-    const r = itau('Te contamos las novedades de este mes.', 'Novedades');
-    expect(r).toMatchObject({ estado: 'revisar', asunto: 'Novedades', motivo: 'Formato de aviso no reconocido' });
+  it('aviso de movimiento con otro formato va a revisar, con un extracto del texto', () => {
+    const r = itau('Se acreditó un movimiento\nen tu cuenta.', 'Aviso transferencia recibida');
+    expect(r).toMatchObject({ estado: 'revisar', motivo: 'Formato de aviso no reconocido', texto: expect.stringContaining('Se acreditó un movimiento en tu cuenta.') });
+  });
+
+  it.each(['Alerta por inicio de sesión', '¡Ayudanos a mejorar: Tu opinión importa!', 'Novedades'])('"%s" no es un movimiento: es ajeno', (asunto) => {
+    expect(itau('Te contamos las novedades de este mes.', asunto)).toEqual({ estado: 'ajeno' });
+  });
+
+  it('un gasto que se lee cuenta aunque el asunto no hable de un movimiento', () => {
+    expect(itau('VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO', 'Aviso')).toMatchObject({ estado: 'ok', gasto: { centavos: 2500 } });
+  });
+
+  it('un consumo rechazado no es un gasto', () => {
+    const cuerpo = 'VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO';
+    expect(itau(cuerpo, 'Aviso de consumo rechazado con tarjeta de crédito')).toEqual({ estado: 'ajeno' });
+    expect(itau(`Su consumo fue denegado por fondos insuficientes. ${cuerpo}`)).toMatchObject({ estado: 'revisar', motivo: MOTIVO_RECHAZO });
+  });
+
+  it('negritas marcadas con asteriscos en el texto plano', () => {
+    const r = itau('*VISA* nro. ****1234*\nImporte: *25.0 UYU*\nComercio: *APP *MUSICA 855-8*');
+    expect(r).toMatchObject({ estado: 'ok', gasto: { centavos: 2500, moneda: 'UYU', descripcion: 'APP *MUSICA 855-8', ultimos4: '1234' } });
+  });
+
+  it('una etiqueta que separa los asteriscos de los dígitos, en los tres avisos', () => {
+    expect(itau('VISA nro. *** 1234 Importe: 14.99 USD Comercio: DLO*COMIDAS YA MONTE')).toMatchObject({
+      estado: 'ok',
+      gasto: { centavos: 1499, moneda: 'USD', descripcion: 'DLO*COMIDAS YA MONTE', ultimos4: '1234' },
+    });
+    expect(itau('Se aprobo un consumo de su tarjeta Visa terminada en *5678* . Realizado en *FARMACIA DEL PUERTO* Monto: *855.00* *Pesos*.')).toMatchObject({
+      estado: 'ok',
+      gasto: { medio: 'debito', centavos: 85500, descripcion: 'FARMACIA DEL PUERTO', ultimos4: '5678' },
+    });
+    expect(itau('Transferencia realizada desde la cuenta **** 4321 Importe: 600.00 UYU Cuenta destino: 9990001112223', 'Aviso transferencia realizada')).toMatchObject({
+      estado: 'ok',
+      gasto: { medio: 'transferencia', centavos: 60000, ultimos4: '4321', descripcion: 'Transferencia a cuenta 9990001112223' },
+    });
+  });
+
+  it('espacios que no cortan y de ancho cero', () => {
+    const r = itau('VISA\u00a0nro.\u00a0***12\u200b34 Importe:\u00a025.0\u00a0UYU Comercio:\u00a0ALMACEN\u00a0EL FARO\ufeff');
+    expect(r).toMatchObject({ estado: 'ok', gasto: { centavos: 2500, descripcion: 'ALMACEN EL FARO', ultimos4: '1234' } });
+  });
+
+  it('tildes rotas en dos caracteres no arrastran el pie a la descripción', () => {
+    const r = parsearMail(mail({ cuerpo: 'VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO AdemÃ¡s ingresando con tu documento' }));
+    expect(r).toMatchObject({ estado: 'ok', gasto: { descripcion: 'ALMACEN EL FARO' } });
+    const t = parsearMail(mail({ cuerpo: 'desde la cuenta ****4321 Importe: 600.00 UYU Cuenta destino: 999 Banco/InstituciÃ³n destino: Banco Ejemplo AdemÃ¡s ingresando' }));
+    expect(t).toMatchObject({ estado: 'ok', gasto: { descripcion: 'Transferencia a Banco Ejemplo' } });
+  });
+
+  it('si la primera versión del cuerpo no sirve, se lee la otra', () => {
+    const r = parsearMail(mail({ cuerpo: 'Para ver este mensaje usá un programa que muestre HTML.', cuerpoAlternativo: 'VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO' }));
+    expect(r).toMatchObject({ estado: 'ok', gasto: { centavos: 2500, descripcion: 'ALMACEN EL FARO' } });
+  });
+
+  it('si ninguna versión sirve, el extracto trae las dos', () => {
+    const r = parsearMail(mail({ cuerpo: 'Versión de texto.', cuerpoAlternativo: 'Versión HTML.' }));
+    expect(r).toMatchObject({ estado: 'revisar', texto: 'Versión de texto. ‖ Versión HTML.' });
   });
 });
 
@@ -140,6 +198,10 @@ describe('Santander', () => {
 
   it('formato desconocido va a revisar', () => {
     expect(santander('Tu resumen ya está disponible.')).toMatchObject({ estado: 'revisar', banco: 'santander' });
+  });
+
+  it('un mail que no habla de un movimiento es ajeno', () => {
+    expect(santander('Conocé las novedades.', 'Novedades del mes')).toEqual({ estado: 'ajeno' });
   });
 });
 

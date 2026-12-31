@@ -1,0 +1,97 @@
+/* Estilos de categorias. */
+
+/* Colores de categoría 8 a 13; los ocho primeros están en estilos.css. Todos dan 4,5:1 o más con el texto de la tesela en su tema */
+:root {
+  --serie-8: #0e9fc4;
+  --serie-9: #7aa800;
+  --serie-10: #b730b0;
+  --serie-11: #96613a;
+  --serie-12: #5c7089;
+  --serie-13: #8a7d1c;
+}
+
+:root[data-tema='oscuro'] {
+  --serie-8: #4fd0ee;
+  --serie-9: #b8dc3c;
+  --serie-10: #e97be6;
+  --serie-11: #c99a6e;
+  --serie-12: #9fb2c9;
+  --serie-13: #c9c05a;
+}
+
+/* Editor: emoji y color en dos filas compactas que despliegan su selector */
+.aspectos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.aspecto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.aspecto[aria-expanded='true'] {
+  border-color: var(--acento);
+}
+
+.aspecto-titulo {
+  color: var(--tenue);
+  font-size: var(--letra-sm);
+  font-weight: 500;
+}
+
+.aspecto-valor {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aspecto-muestra {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+.aspecto-flecha {
+  color: var(--tenue);
+}
+
+.aspecto[aria-expanded='true'] .aspecto-flecha {
+  transform: rotate(180deg);
+}
+
+.selector {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+
+.selector.chips {
+  display: flex;
+}
+
+.selector .chips small {
+  flex-basis: 100%;
+}
+
+/* Objetivos táctiles de 44 px */
+.selector .chip.emoji,
+.selector .muestra {
+  width: 44px;
+  min-height: 44px;
+}
+
+.selector .muestra {
+  border-color: var(--fondo);
+}
