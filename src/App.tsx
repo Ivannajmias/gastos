@@ -81,7 +81,7 @@ export default function App() {
   // Lo cargado a mano sin categoría fue decisión de la persona: no dispara la bandeja
   const recienLlegados = gastosPorPreguntar.nuevos.filter((g) => g.origen !== 'efectivo');
   const enBandeja = (clasificando === 'todos' ? (pendientes ?? []) : gastosPorPreguntar.nuevos).filter((g) => !salteados.includes(g.id));
-  /** Una sola fila para todo lo pendiente: abre la bandeja y, al cerrarla, los repetidos. */
+  /** Una sola fila para todo lo pendiente, solo en Movimientos: abre la bandeja y, al cerrarla, los repetidos. */
   const invitacion = cosas > 0 && (
     <button className="invitacion" onClick={() => (sinCategoria ? setClasificando('todos') : setUniendo('nuevas'))}>
       <span>
@@ -199,7 +199,6 @@ export default function App() {
             previos={previos}
             categorias={categorias}
             anio={anio}
-            invitacion={invitacion}
             alVerCategoria={verCategoria}
             alVerMes={(elegido) => {
               setMes(elegido);
@@ -207,7 +206,7 @@ export default function App() {
             }}
           />
         )}
-        {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} invitacion={invitacion} alVerCategoria={verCategoria} />}
+        {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} alVerCategoria={verCategoria} />}
         {pestana === 'gastos' && <Gastos gastos={gastos} categorias={categorias} filtros={filtros} alFiltrar={setFiltros} alEditar={setEditando} />}
         {pestana === 'gastos' && parejasSinResponder > 0 && (
           <button className="repasar" onClick={() => setUniendo('todas')}>

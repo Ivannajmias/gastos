@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Reparto } from '../componentes/Reparto';
 import { Ritmo } from '../componentes/Ritmo';
 import { Total } from '../componentes/Total';
@@ -13,13 +13,12 @@ interface Props {
   categorias: Categoria[];
   mes: string;
   /** La fila que invita a resolver pendientes; va debajo del total, nunca arriba. */
-  invitacion: ReactNode;
   /** Abre la lista de movimientos filtrada por esa categoría. */
   alVerCategoria: (filtro: string) => void;
 }
 
 /** Inicio del mes: cuánto gastaste y cómo venís, en qué se fue, y al final los datos sueltos. */
-export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCategoria }: Props) {
+export function Inicio({ gastos, previos, categorias, mes, alVerCategoria }: Props) {
   const [monedaElegida, setMonedaElegida] = useState<Moneda | null>(null);
   const conGastos = MONEDAS.filter((m) => gastos.some((g) => g.moneda === m));
   const moneda = conGastos.find((m) => m === monedaElegida) ?? conGastos[0];
@@ -31,7 +30,6 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
           <p>Todavía no hay gastos en {nombreMesCorto(mes)}.</p>
           <p>Tocá + para cargar el primero.</p>
         </div>
-        {invitacion}
       </>
     );
   }
@@ -59,8 +57,6 @@ export function Inicio({ gastos, previos, categorias, mes, invitacion, alVerCate
         gastos={gastos}
         alCambiarMoneda={setMonedaElegida}
       />
-
-      {invitacion}
 
       <Reparto
         key={moneda}

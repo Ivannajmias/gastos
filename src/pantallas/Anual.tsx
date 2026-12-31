@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { BarrasAnio, Cambios, Evolucion } from '../componentes/Anio';
 import { Reparto } from '../componentes/Reparto';
 import { Total } from '../componentes/Total';
@@ -13,14 +13,13 @@ interface Props {
   categorias: Categoria[];
   anio: string;
   /** La fila que invita a resolver pendientes; va debajo del total. */
-  invitacion: ReactNode;
   alVerCategoria: (filtro: string) => void;
   /** Abre ese mes ("AAAA-MM") en la vista mensual. */
   alVerMes: (mes: string) => void;
 }
 
 /** Resumen del año: el total y sus doce meses, qué cambió contra el año anterior, en qué se fue y cómo se movió cada categoría. */
-export function Anual({ gastos, previos, categorias, anio, invitacion, alVerCategoria, alVerMes }: Props) {
+export function Anual({ gastos, previos, categorias, anio, alVerCategoria, alVerMes }: Props) {
   const [monedaElegida, setMonedaElegida] = useState<Moneda | null>(null);
   const conGastos = MONEDAS.filter((m) => gastos.some((g) => g.moneda === m));
   const moneda = conGastos.find((m) => m === monedaElegida) ?? conGastos[0];
@@ -32,7 +31,6 @@ export function Anual({ gastos, previos, categorias, anio, invitacion, alVerCate
           <p>Todavía no hay gastos en {anio}.</p>
           <p>Tocá + para cargar el primero.</p>
         </div>
-        {invitacion}
       </>
     );
   }
@@ -58,8 +56,6 @@ export function Anual({ gastos, previos, categorias, anio, invitacion, alVerCate
       >
         <BarrasAnio key={moneda} anio={anio} meses={p.meses} promedio={p.promedioMensual} monto={monto} alVerMes={alVerMes} />
       </Total>
-
-      {invitacion}
 
       {p.cambios.length > 0 && (
         <section className="seccion">
