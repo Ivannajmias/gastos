@@ -3,7 +3,7 @@ import { MONEDAS, db, nuevoId, recordarAutomatizacion, textoOriginal, totalDe, t
 import { etiqueta } from '../dominio/categorias';
 import { NOMBRE_MONEDA, SIMBOLO, conMayuscula, formatearMonto, hoy, leerMonto, montoEditable } from '../dominio/formato';
 import { aplicarReglas, calcularParte, categoriaPorRegla, limpiarNombre, nombreYMonto } from '../dominio/reglas';
-import { CampoParte, errorDeParte, leerParte, type ModoParte } from './CampoParte';
+import { CampoParte, MODO_INICIAL, errorDeParte, leerParte, type ModoParte } from './CampoParte';
 import { ChipsCategoria } from './ChipsCategoria';
 import { Hoja } from './Hoja';
 
@@ -24,8 +24,6 @@ interface Recuerdo {
   aExistentes: boolean;
 }
 
-/** Con qué modo arranca "Mi parte" al abrirla: dividir entre varios es lo más común. */
-const MODO_INICIAL: ModoParte = 'entre';
 
 /**
  * Hoja para cargar o editar un gasto. En uno existente se puede anotar solo la parte propia; y al corregirle

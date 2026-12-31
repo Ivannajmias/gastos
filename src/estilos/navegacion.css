@@ -44,3 +44,10 @@
   text-align: left;
   text-decoration: underline;
 }
+
+/* Bandeja: sacar un movimiento que no es gasto queda aparte de las acciones de todos los días */
+.clasificador .descartar {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--peligro);
+}

@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { COLORES, EMOJI_GENERICO, sinColoresRepetidos } from './dominio/categorias';
-import { aplicarReglas, calcularParte, categoriaPorRegla, contiene, limpiarNombre, nombreYMonto, normalizar, type ReglaDeTexto } from './dominio/reglas';
+import { aplicarReglas, calcularParte, categoriaPorRegla, contiene, limpiarNombre, nombreYMonto, normalizar, type Parte, type ReglaDeTexto } from './dominio/reglas';
 import type { Banco, Medio, Moneda } from './parsers/tipos';
 
 export type { Moneda };
@@ -192,20 +192,23 @@ export async function sinClasificar(): Promise<Gasto[]> {
   return db.gastos.orderBy('fecha').reverse().filter((g) => !g.duplicadoDe && !ids.has(g.categoriaId ?? '')).toArray();
 }
 
+/** Los campos de monto de un gasto del que la persona solo puso `parte`. */
+const conParte = (gasto: Gasto, parte: Parte) => nombreYMonto(textoOriginal(gasto), totalDe(gasto), gasto.nota, calcularParte(totalDe(gasto), parte));
+
 /**
- * Le pone categoría a un gasto. Con `recordar`, guarda su nota como regla y la aplica
- * de paso a los demás gastos sin clasificar que la contengan.
+ * Le pone categoría a un gasto y, si fue compartido, anota solo la `parte` propia. Con `recordar`, guarda
+ * su nota como regla y la aplica de paso a los demás gastos sin clasificar que la contengan.
  */
-export function clasificar(gasto: Gasto, categoriaId: string, recordar: boolean) {
+export function clasificar(gasto: Gasto, categoriaId: string, recordar: boolean, parte?: Parte) {
   return db.transaction('rw', db.gastos, db.categorias, db.reglas, async () => {
     const actualizado = Date.now();
-    await db.gastos.update(gasto.id, { categoriaId, actualizado });
+    await db.gastos.update(gasto.id, { categoriaId, actualizado, ...(parte && { ...conParte(gasto, parte), editado: true }) });
     if (!recordar) return;
     // el nombre limpio del texto original: si la nota ya es un nombre puesto por otra regla, no aparece en los próximos
-    const regla = { id: nuevoId(), texto: limpiarNombre(textoOriginal(gasto)), categoriaId };
+    const regla = { id: nuevoId(), texto: limpiarNombre(textoOriginal(gasto)), categoriaId, ...(parte && { parte }) };
     await db.reglas.add(regla);
-    const parecidos = (await sinClasificar()).filter((g) => contiene(textoOriginal(g), regla.texto));
-    await db.gastos.bulkUpdate(parecidos.map((g) => ({ key: g.id, changes: { categoriaId, actualizado } })));
+    const parecidos = (await sinClasificar()).filter((g) => g.id !== gasto.id && contiene(textoOriginal(g), regla.texto));
+    await db.gastos.bulkUpdate(parecidos.map((g) => ({ key: g.id, changes: { categoriaId, actualizado, ...(parte && g.origen === 'banco' && !g.editado && conParte(g, parte)) } })));
   });
 }
 

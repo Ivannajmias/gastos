@@ -3,6 +3,9 @@ import { MINIMO_PERSONAS, type Parte } from '../dominio/reglas';
 
 export type ModoParte = Parte['tipo'];
 
+/** Con qué modo arranca "Mi parte" al abrirla: dividir entre varios es lo más común. */
+export const MODO_INICIAL: ModoParte = 'entre';
+
 const MODOS: Record<ModoParte, { nombre: string; ejemplo: string; teclado: 'numeric' | 'decimal'; error: string }> = {
   entre: { nombre: 'Dividir entre', ejemplo: 'Cuántos eran. Ej.: 14', teclado: 'numeric', error: `Escribí entre cuántos se dividió, contándote: ${MINIMO_PERSONAS} o más.` },
   monto: { nombre: 'Un monto fijo', ejemplo: 'Lo que te toca. Ej.: 286', teclado: 'decimal', error: 'Revisá tu parte. Escribila así: 286 o 1.250,50.' },
