@@ -59,7 +59,10 @@ export default function App() {
   const mover = (sentido: number) => setMes(moverMes(mes, sentido * (anual ? MESES_DEL_ANIO : 1)));
 
   const pendientes = useLiveQuery(sinClasificar, []);
-  const [clasificando, setClasificando] = useState(false);
+  // 'nuevos': la bandeja se abrió sola, con los que nunca se preguntaron. 'todos': la abrió la persona, con todo lo pendiente
+  const [clasificando, setClasificando] = useState<'nuevos' | 'todos' | null>(null);
+  // Los que la persona salteó desde que abrió la bandeja: no vuelven a pasar en esa misma vuelta
+  const [salteados, setSalteados] = useState<string[]>([]);
   // 'nuevas': solo las parejas por las que nunca se preguntó. 'todas': también las que quedaron sin responder
   const [uniendo, setUniendo] = useState<'nuevas' | 'todas' | null>(null);
   const parejas = useLiveQuery(async () => posiblesDuplicados(await db.gastos.where('fecha').above('').filter((g) => g.origen !== 'efectivo').toArray()), []);
@@ -67,17 +70,20 @@ export default function App() {
   const gastosPorPreguntar = usePreguntados(CLAVE_GASTOS_PREGUNTADOS, pendientes, idDe);
   const parejasPorPreguntar = usePreguntados(CLAVE_PAREJAS_PREGUNTADAS, parejas, clavePareja);
   const parejasSinResponder = (parejas?.length ?? 0) - parejasPorPreguntar.nuevos.length;
-  const [yaAviso, setYaAviso] = useState(false);
   const [eligiendoPeriodo, setEligiendoPeriodo] = useState(false);
   // No se puede avanzar más allá del período en curso
   const esElUltimo = anual ? anio >= hoy().slice(0, 4) : mes >= mesDe(hoy());
 
-  const sinCategoria = gastosPorPreguntar.nuevos.length;
+  // Todo lo que sigue sin categoría queda en el cartel, aunque ya se haya preguntado por ello
+  const sinCategoria = pendientes?.length ?? 0;
   const repetidos = parejasPorPreguntar.nuevos.length;
   const cosas = sinCategoria + repetidos;
-  /** Una sola fila para lo que nunca se preguntó: abre la bandeja y, al cerrarla, los repetidos. */
+  // Lo cargado a mano sin categoría fue decisión de la persona: no dispara la bandeja
+  const recienLlegados = gastosPorPreguntar.nuevos.filter((g) => g.origen !== 'efectivo');
+  const enBandeja = (clasificando === 'todos' ? (pendientes ?? []) : gastosPorPreguntar.nuevos).filter((g) => !salteados.includes(g.id));
+  /** Una sola fila para todo lo pendiente: abre la bandeja y, al cerrarla, los repetidos. */
   const invitacion = cosas > 0 && (
-    <button className="invitacion" onClick={() => (sinCategoria ? setClasificando(true) : setUniendo('nuevas'))}>
+    <button className="invitacion" onClick={() => (sinCategoria ? setClasificando('todos') : setUniendo('nuevas'))}>
       <span>
         <strong>{cosas === 1 ? 'Hay 1 gasto para ordenar' : `Hay ${cosas} gastos para ordenar`}</strong>
         <small>
@@ -90,18 +96,18 @@ export default function App() {
     </button>
   );
 
-  // Al entrar, pregunta solo por lo que nunca se preguntó: primero las categorías y después los repetidos.
+  // La bandeja se abre sola una única vez por cada gasto que llega; después queda en el cartel. Primero las categorías y después los repetidos.
   useEffect(() => {
-    if (yaAviso || !pendientes || !parejas) return;
-    setYaAviso(true);
-    if (sinCategoria) setClasificando(true);
+    if (clasificando || uniendo || !pendientes || !parejas) return;
+    if (recienLlegados.length) setClasificando('nuevos');
     else if (repetidos) setUniendo('nuevas');
-  }, [pendientes, parejas, yaAviso]);
+  }, [pendientes, parejas, clasificando, uniendo]);
 
-  /** Cerrar la bandeja también es una respuesta: por los que quedaron sin ver no se vuelve a preguntar. */
+  /** Al cerrar la bandeja, lo que quedó sin ver ya tuvo su turno: no vuelve a abrirla, pero sigue en el cartel. */
   function cerrarBandeja() {
     gastosPorPreguntar.marcar(gastosPorPreguntar.nuevos);
-    setClasificando(false);
+    setClasificando(null);
+    setSalteados([]);
     // Después de las categorías, sigue con los que parecen repetidos
     if (repetidos) setUniendo('nuevas');
   }
@@ -238,10 +244,13 @@ export default function App() {
 
       {clasificando && (
         <Clasificador
-          pendientes={gastosPorPreguntar.nuevos}
-          sinResponder={(pendientes?.length ?? 0) - sinCategoria}
+          pendientes={enBandeja}
+          sinResponder={sinCategoria - enBandeja.length}
           categorias={categorias}
-          alSaltar={(gasto) => gastosPorPreguntar.marcar([gasto])}
+          alSaltar={(gasto) => {
+            gastosPorPreguntar.marcar([gasto]);
+            setSalteados([...salteados, gasto.id]);
+          }}
           alCerrar={cerrarBandeja}
         />
       )}

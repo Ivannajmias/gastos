@@ -34,7 +34,7 @@ export function Clasificador({ pendientes, sinResponder, categorias, alSaltar, a
         <div className="clasificador">
           <p className="vacio-emoji">🎉</p>
           <h2>{sinResponder ? '¡Listo!' : '¡Todo clasificado!'}</h2>
-          {sinResponder > 0 && <p className="ayuda">Los que no supiste no te los vuelvo a preguntar. Están en Movimientos, filtrando por «Sin categoría».</p>}
+          {sinResponder > 0 && <p className="ayuda">Los que no supiste no vuelven a abrirse solos. Quedan en el cartel «gastos para ordenar».</p>}
           <button className="principal" onClick={alCerrar}>
             Listo
           </button>
