@@ -12,7 +12,6 @@ interface Props {
   previos: Gasto[];
   categorias: Categoria[];
   mes: string;
-  /** La fila que invita a resolver pendientes; va debajo del total, nunca arriba. */
   /** Abre la lista de movimientos filtrada por esa categoría. */
   alVerCategoria: (filtro: string) => void;
 }

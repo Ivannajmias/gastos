@@ -12,7 +12,6 @@ interface Props {
   previos: Gasto[];
   categorias: Categoria[];
   anio: string;
-  /** La fila que invita a resolver pendientes; va debajo del total. */
   alVerCategoria: (filtro: string) => void;
   /** Abre ese mes ("AAAA-MM") en la vista mensual. */
   alVerMes: (mes: string) => void;

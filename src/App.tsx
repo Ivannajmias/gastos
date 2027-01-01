@@ -34,6 +34,8 @@ const SIN_DESLIZAR = '.fondo, .ritmo, .barras, input, textarea, select';
 /** Un gasto del banco unido a su gemelo de Splitwise no se muestra ni se suma. */
 const visible = (gasto: Gasto) => !gasto.duplicadoDe;
 const idDe = (gasto: Gasto) => gasto.id;
+/** Un período es "AAAA" (año) o "AAAA-MM" (mes). */
+const LARGO_ANIO = 4;
 
 export default function App() {
   const [pestana, setPestana] = useState<Pestana>('inicio');
@@ -54,8 +56,11 @@ export default function App() {
 
   const categorias = useLiveQuery(() => db.categorias.toArray(), []) ?? [];
   const reglas = useLiveQuery(() => db.reglas.toArray(), []) ?? [];
-  const gastos = useLiveQuery(() => delPeriodo(periodo), [periodo]) ?? [];
-  const previos = useLiveQuery(() => delPeriodo(periodoPrevio), [periodoPrevio]) ?? [];
+  // Van juntos con su período: al cambiar de mes, useLiveQuery sigue dando lo anterior hasta que llega lo nuevo,
+  // y un gasto del día 31 dibujado en un mes de 30 rompía la pantalla
+  const datos = useLiveQuery(async () => ({ periodo, gastos: await delPeriodo(periodo), previos: await delPeriodo(periodoPrevio) }), [periodo, periodoPrevio]);
+  const gastos = datos?.gastos ?? [];
+  const datosAnuales = datos?.periodo.length === LARGO_ANIO;
   const mover = (sentido: number) => setMes(moverMes(mes, sentido * (anual ? MESES_DEL_ANIO : 1)));
 
   const pendientes = useLiveQuery(sinClasificar, []);
@@ -192,13 +197,13 @@ export default function App() {
       >
         <AvisoActualizacion />
         {pestana === 'gastos' && invitacion}
-        {pestana === 'inicio' && anual && (
+        {pestana === 'inicio' && datos && datosAnuales && (
           <Anual
-            key={anio}
+            key={datos.periodo}
             gastos={gastos}
-            previos={previos}
+            previos={datos.previos}
             categorias={categorias}
-            anio={anio}
+            anio={datos.periodo}
             alVerCategoria={verCategoria}
             alVerMes={(elegido) => {
               setMes(elegido);
@@ -206,7 +211,7 @@ export default function App() {
             }}
           />
         )}
-        {pestana === 'inicio' && !anual && <Inicio key={mes} gastos={gastos} previos={previos} categorias={categorias} mes={mes} alVerCategoria={verCategoria} />}
+        {pestana === 'inicio' && datos && !datosAnuales && <Inicio key={datos.periodo} gastos={gastos} previos={datos.previos} categorias={categorias} mes={datos.periodo} alVerCategoria={verCategoria} />}
         {pestana === 'gastos' && <Gastos gastos={gastos} categorias={categorias} filtros={filtros} alFiltrar={setFiltros} alEditar={setEditando} />}
         {pestana === 'gastos' && parejasSinResponder > 0 && (
           <button className="repasar" onClick={() => setUniendo('todas')}>
