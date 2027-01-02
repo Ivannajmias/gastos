@@ -3,6 +3,7 @@
 import { PREFIJO_CODIGO, PREFIJO_MAIL, PREFIJO_RAPIDO, type AvisoPendiente, type DatosCodigo, type GastoRemoto, type MailParaRevisar, type Pedido, type PedidoRapido, type Respuesta, type RespuestaAvisos } from '../../src/contrato';
 import { DOMINIOS, VERSION_PARSERS, parsearMail, type Moneda } from '../../src/parsers/index';
 import { cabecera, cuerposDe, type Decodificar, type Parte } from '../../src/parsers/mime';
+import { isoUruguay } from '../../src/parsers/texto';
 import { convertir, type GastoSplitwise } from '../../src/splitwise';
 import { leerRapido } from '../../src/dominio/rapido';
 import { aplicarReglas, type ReglaDeTexto } from '../../src/dominio/reglas';
@@ -101,6 +102,16 @@ function agregar(nombre: string, columnas: string[], nuevas: (string | number)[]
   destino.getRange(destino.getLastRow() + 1, 1, nuevas.length, columnas.length).setNumberFormat(FORMATO_TEXTO).setValues(nuevas);
 }
 
+/** Deja "Gastos" del más nuevo al más viejo. Solo con el candado tomado: cambia las filas de lugar. */
+function ordenarGastos() {
+  const destino = hoja(HOJA_GASTOS, COLUMNAS_GASTOS);
+  const cantidad = destino.getLastRow() - 1;
+  if (cantidad < 2) return;
+  const por = (columna: string) => ({ column: COLUMNAS_GASTOS.indexOf(columna) + 1, ascending: false });
+  // Hasta la última columna usada: si la persona agregó notas al costado, acompañan a su gasto
+  destino.getRange(2, 1, cantidad, destino.getLastColumn()).sort([por('fecha'), por('actualizado')]);
+}
+
 const decodificar: Decodificar = (datos, charset) => {
   const bytes = typeof datos === 'string' ? Utilities.base64DecodeWebSafe(datos) : (datos as number[]);
   return Utilities.newBlob(bytes).getDataAsString(charset);
@@ -134,7 +145,10 @@ function leerMensaje(idGmail: string): Leido {
   const mensaje = Gmail!.Users!.Messages!.get('me', idGmail, { format: 'full' });
   const contenido = mensaje.payload as Parte | undefined;
   const asunto = cabecera(contenido, 'Subject');
-  const fecha = new Date(Number(mensaje.internalDate)).toISOString();
+  const recibido = new Date(Number(mensaje.internalDate));
+  const fecha = recibido.toISOString();
+  // En hora de Uruguay: un mail de la noche no puede figurar con la fecha del día siguiente
+  const dia = isoUruguay(recibido).slice(0, 10);
   try {
     const [cuerpo = '', cuerpoAlternativo] = cuerposDe(contenido, decodificar);
     const resultado = parsearMail({ id, remitente: cabecera(contenido, 'From'), asunto, cuerpo, cuerpoAlternativo, fecha });
@@ -142,11 +156,11 @@ function leerMensaje(idGmail: string): Leido {
       const g = resultado.gasto;
       return { gasto: [g.idMensaje, g.fecha.slice(0, 10), g.centavos, g.moneda, 'banco', g.descripcion, Date.now(), '', g.banco, g.medio, g.ultimos4, ''] };
     }
-    if (resultado.estado === 'revisar') return { revisar: [id, fecha.slice(0, 10), resultado.banco, asunto, resultado.motivo, resultado.texto] };
+    if (resultado.estado === 'revisar') return { revisar: [id, dia, resultado.banco, asunto, resultado.motivo, resultado.texto] };
     return {};
   } catch (error) {
     // Un mail que rompe la lectura no frena a los demás ni se pierde: queda anotado
-    return { revisar: [id, fecha.slice(0, 10), '', asunto, `No se pudo leer: ${error}`, ''] };
+    return { revisar: [id, dia, '', asunto, `No se pudo leer: ${error}`, ''] };
   }
 }
 
@@ -345,6 +359,7 @@ function leerTodo(origen: Origen): { nuevos: number; recuperados: number; gastos
         avisos.push(`No pude leer Splitwise: ${error}`);
       }
     }
+    if (gastos.length || recuperados || origen === 'menu') ordenarGastos();
     return { nuevos, recuperados, gastos, aviso: avisos.join(' ') || undefined };
   } finally {
     candado.releaseLock();
@@ -519,9 +534,10 @@ function anotar(pedido: PedidoRapido): string {
   if (!gasto) return ATAJO_SIN_MONTO;
   const fecha = Utilities.formatDate(new Date(), ZONA_HORARIA, FORMATO_FECHA);
   try {
-    conCandado(() =>
-      agregar(HOJA_GASTOS, COLUMNAS_GASTOS, [[PREFIJO_RAPIDO + Utilities.getUuid(), fecha, gasto.centavos, gasto.moneda, 'efectivo', gasto.nota, Date.now(), '', '', '', '', '']]),
-    );
+    conCandado(() => {
+      agregar(HOJA_GASTOS, COLUMNAS_GASTOS, [[PREFIJO_RAPIDO + Utilities.getUuid(), fecha, gasto.centavos, gasto.moneda, 'efectivo', gasto.nota, Date.now(), '', '', '', '', '']]);
+      ordenarGastos();
+    });
   } catch {
     return ATAJO_OCUPADO;
   }

@@ -109,6 +109,21 @@ describe('Itaú', () => {
     expect(itau('Te contamos las novedades de este mes.', asunto)).toEqual({ estado: 'ajeno' });
   });
 
+  it.each(['Aviso de pago de tarjeta de credito', 'Canje Volar', 'Se ha contratado una inversión.', 'Aviso de transferencia a inversión'])('"%s" mueve plata pero no es un gasto: es ajeno', (asunto) => {
+    expect(itau('Te confirmamos la operación por 1,000.00 Pesos.', asunto)).toEqual({ estado: 'ajeno' });
+  });
+
+  it('un retiro de efectivo no es un gasto, aunque el asunto diga consumo', () => {
+    const asunto = 'Aviso de consumo aprobado con tarjeta de débito';
+    expect(itau('Se realizó un retiro de tu tarjeta de débito Visa terminada en 1234 .Monto: 1,500.00 Pesos. Si no fuiste tú comunícate al 1784.', asunto)).toEqual({ estado: 'ajeno' });
+    expect(itau('Se realizÃ³ un retiro de tu tarjeta de débito Visa terminada en 1234', asunto)).toEqual({ estado: 'ajeno' });
+    expect(itau('Un consumo de débito con un formato nuevo.', asunto)).toMatchObject({ estado: 'revisar' });
+  });
+
+  it('un pago con tarjeta que no se entiende sigue yendo a revisar', () => {
+    expect(itau('Formato nuevo.', 'Aviso de pago con tarjeta')).toMatchObject({ estado: 'revisar' });
+  });
+
   it('un gasto que se lee cuenta aunque el asunto no hable de un movimiento', () => {
     expect(itau('VISA nro. ***1234 Importe: 25.0 UYU Comercio: ALMACEN EL FARO', 'Aviso')).toMatchObject({ estado: 'ok', gasto: { centavos: 2500 } });
   });
