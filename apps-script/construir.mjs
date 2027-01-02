@@ -6,7 +6,7 @@ const AQUI = new URL('.', import.meta.url);
 const ruta = (relativa) => new URL(relativa, AQUI).pathname.replace(/^\/(\w:)/, '$1');
 
 // Apps Script solo ve funciones declaradas arriba de todo: estas delegan en el paquete.
-const FUNCIONES = { onOpen: 'onOpen', configurar: 'configurar', leerAhora: 'leerAhora', rearmarHojas: 'rearmarHojas', mostrarCodigo: 'mostrarCodigo', leerMailsProgramado: 'leerProgramado' };
+const FUNCIONES = { onOpen: 'onOpen', configurar: 'configurar', leerAhora: 'leerAhora', rearmarHojas: 'rearmarHojas', mostrarCodigo: 'mostrarCodigo', mostrarAtajo: 'mostrarAtajo', leerMailsProgramado: 'leerProgramado' };
 const delegados = Object.entries(FUNCIONES).map(([global, interna]) => `function ${global}() { return Paquete.${interna}(); }`);
 delegados.push('function doPost(e) { return Paquete.doPost(e); }');
 

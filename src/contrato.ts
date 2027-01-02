@@ -7,6 +7,8 @@ export const PREFIJO_CODIGO = 'GASTOS1.';
 export const PREFIJO_MAIL = 'mail:';
 /** Antepuesto al id de Splitwise para formar el id del gasto. */
 export const PREFIJO_SPLITWISE = 'sw:';
+/** Antepuesto al id de un gasto cargado desde Atajos o Siri. */
+export const PREFIJO_RAPIDO = 'rapido:';
 
 /** Lo que va codificado en base64 dentro del código de vinculación. */
 export interface DatosCodigo {
@@ -22,7 +24,8 @@ export interface GastoRemoto {
   fecha: string;
   centavos: number;
   moneda: Moneda;
-  origen: 'banco' | 'splitwise';
+  /** 'efectivo': cargado desde Atajos o Siri. */
+  origen: 'banco' | 'splitwise' | 'efectivo';
   nota: string;
   /** Milisegundos; sirve de cursor para pedir solo lo nuevo. */
   actualizado: number;
@@ -56,6 +59,14 @@ export interface Pedido {
   suscripcion?: string;
   /** Con accion 'avisos': la URL de la app, que identifica a quien envía las notificaciones. */
   app?: string;
+}
+
+/** Lo que manda el atajo del iPhone. Su clave solo permite agregar gastos; se le responde con una frase, que Siri lee. */
+export interface PedidoRapido {
+  clave: string;
+  accion: 'anotar';
+  monto: string | number;
+  detalle: string;
 }
 
 export type Respuesta =

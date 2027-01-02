@@ -1,5 +1,7 @@
 import type { Moneda } from '../db';
 
+export { MONTO_MAXIMO, leerMonto } from './monto';
+
 const LOCAL = 'es-UY';
 // Espacio que no corta: el símbolo nunca queda solo al final de un renglón
 const NBSP = '\u00a0';
@@ -26,24 +28,6 @@ export const formatearRedondo = (centavos: number, moneda: Moneda) => `${SIMBOLO
 
 /** Monto para volver a editar en el formulario: "600,00". */
 export const montoEditable = (centavos: number) => (centavos / 100).toFixed(2).replace('.', ',');
-
-/** Tope de un gasto cargado a mano, en centavos: más que esto es un dedazo y descuadra toda la pantalla. */
-export const MONTO_MAXIMO = 100_000_000_00;
-
-const MILES_CON_PUNTO = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
-const SIN_MILES = /^\d+([.,]\d{1,2})?$/;
-
-/**
- * Monto tipeado a mano, a centavos. Acepta "1250", "1250,5", "1250.50" y "1.250,50".
- * Devuelve null si es ambiguo ("10,999" puede ser once pesos o diez mil), cero o mayor al tope: mejor preguntar que adivinar.
- */
-export function leerMonto(texto: string): number | null {
-  const limpio = texto.trim();
-  if (!MILES_CON_PUNTO.test(limpio) && !SIN_MILES.test(limpio)) return null;
-  const [entero, decimales = ''] = MILES_CON_PUNTO.test(limpio) ? limpio.replace(/\./g, '').split(',') : limpio.split(/[.,]/);
-  const centavos = Number(entero) * 100 + Number(decimales.padEnd(2, '0'));
-  return centavos > 0 && centavos <= MONTO_MAXIMO ? centavos : null;
-}
 
 /** Fecha local de hoy, AAAA-MM-DD. */
 export function hoy(): string {

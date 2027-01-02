@@ -49,7 +49,8 @@ export function fusionar(remotos: GastoRemoto[], locales: Map<string, Gasto>, re
     const local = locales.get(remoto.id);
     if (borrado) {
       if (local) borrar.push(remoto.id);
-    } else {
+    } else if (!(local && remoto.origen === 'efectivo')) {
+      // Uno cargado desde Atajos no cambia más en la planilla: si ya está, vale lo que la persona le haya editado
       poner.push({
         // lo local primero: conserva lo que decidió la persona (categoría, si estaba repetido)
         ...local,

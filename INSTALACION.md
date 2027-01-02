@@ -119,6 +119,33 @@ Todo esto se activa desde **Ajustes > Conexiones**, en la app.
 Tocá **Avisarme** y aceptá el permiso. Te llega un aviso al celular cuando entra un gasto que la app no sabe de qué categoría es.
 El aviso llega un minuto o dos después del mail del banco y dice cuánto gastaste y dónde. En iPhone necesita iOS 16.4 o más nuevo.
 
+### Anotar gastos con Siri o con un botón (iPhone)
+
+Sirve para lo que pagás en efectivo. Se arma una sola vez con **Atajos**, la app de Apple que ya viene en el iPhone. Los nombres de los botones pueden cambiar un poco según la versión.
+
+1. En la planilla, abrí **Gastos > Ver datos para el atajo**. Vas a necesitar la dirección y la clave.
+2. En el iPhone, abrí **Atajos**, tocá **+** y ponele de nombre **Nuevo gasto**.
+3. Agregá la acción **Solicitar entrada**. Tipo: **Número**. Pregunta: `¿Cuánto?`
+4. Agregá otra **Solicitar entrada**. Tipo: **Texto**. Pregunta: `¿En qué?`
+5. Agregá **Obtener contenido de URL** y pegá la dirección. Desplegá las opciones y elegí método **POST** y cuerpo **JSON**. Sumá estos cuatro campos, todos de tipo **Texto**:
+
+   | Clave | Texto |
+   | --- | --- |
+   | `accion` | `anotar` |
+   | `clave` | la clave del atajo |
+   | `monto` | la respuesta de "¿Cuánto?" |
+   | `detalle` | la respuesta de "¿En qué?" |
+
+6. Agregá **Mostrar resultado** con el contenido de la URL.
+7. Probalo con el botón de reproducir. La primera vez pide permiso para conectarse: aceptá. Tiene que decir "Anotado".
+8. Para tener el botón a mano, en las opciones del atajo tocá **Agregar a pantalla de inicio**.
+
+Con Siri, decí **"Oye Siri, Nuevo gasto"** y contestá las dos preguntas. Si fue en dólares, terminá el detalle con "en dólares": "libro en dólares".
+
+El gasto aparece en la app la próxima vez que la abras. Necesita internet: si no dice "Anotado", cargalo desde la app.
+
+**No compartas el atajo con tu clave adentro:** quien la tenga puede agregarte gastos, aunque no verlos.
+
 ### Splitwise
 
 Si compartís gastos en Splitwise, la app cuenta solo tu parte.

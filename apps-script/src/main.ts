@@ -1,9 +1,10 @@
 // Apps Script asociado a la planilla de cada persona. Lee sus avisos de banco en Gmail,
 // los guarda en la planilla y se los entrega a la app. Se compila a un solo archivo (npm run build:script).
-import { PREFIJO_CODIGO, PREFIJO_MAIL, type AvisoPendiente, type DatosCodigo, type GastoRemoto, type MailParaRevisar, type Pedido, type Respuesta, type RespuestaAvisos } from '../../src/contrato';
+import { PREFIJO_CODIGO, PREFIJO_MAIL, PREFIJO_RAPIDO, type AvisoPendiente, type DatosCodigo, type GastoRemoto, type MailParaRevisar, type Pedido, type PedidoRapido, type Respuesta, type RespuestaAvisos } from '../../src/contrato';
 import { DOMINIOS, VERSION_PARSERS, parsearMail, type Moneda } from '../../src/parsers/index';
 import { cabecera, cuerposDe, type Decodificar, type Parte } from '../../src/parsers/mime';
 import { convertir, type GastoSplitwise } from '../../src/splitwise';
+import { leerRapido } from '../../src/dominio/rapido';
 import { aplicarReglas, type ReglaDeTexto } from '../../src/dominio/reglas';
 import { clavePublica, pedidoPush } from '../../src/push';
 import { rearmarVista } from './vista';
@@ -51,6 +52,15 @@ const MARCA_TROZO = '|';
 const ESPERA_CANDADO_MS = 1000;
 const FUNCION_PROGRAMADA = 'leerMailsProgramado';
 const FORMATO_TEXTO = '@';
+const FORMATO_FECHA = 'yyyy-MM-dd';
+const ZONA_HORARIA = 'America/Montevideo';
+/** Propiedades donde se guardan las dos claves: la de la app, que puede todo, y la del atajo, que solo agrega. */
+const CLAVE_APP = 'token';
+const CLAVE_ATAJO = 'claveAtajo';
+/** Lo que Siri lee en voz alta cuando no se pudo anotar. */
+const ATAJO_SIN_PERMISO = 'No pude anotarlo: la clave del atajo no es la de esta planilla.';
+const ATAJO_SIN_MONTO = 'No entendí el monto. No anoté nada, probá de nuevo.';
+const ATAJO_OCUPADO = 'La planilla está ocupada. No anoté nada, probá de nuevo en un minuto.';
 const SI = 'si';
 const API_SPLITWISE = 'https://secure.splitwise.com/api/v3.0';
 const GASTOS_POR_PAGINA = 100;
@@ -470,17 +480,18 @@ export function rearmarHojas() {
   rearmarVista(SpreadsheetApp.getActiveSpreadsheet(), leerCopia());
 }
 
-function token(): string {
-  const guardado = propiedades().getProperty(clave_('token'));
+/** La clave secreta guardada con ese nombre; la crea la primera vez. */
+function token(nombre = CLAVE_APP): string {
+  const guardado = propiedades().getProperty(clave_(nombre));
   if (guardado) return guardado;
   const nuevo = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  propiedades().setProperty(clave_('token'), nuevo);
+  propiedades().setProperty(clave_(nombre), nuevo);
   return nuevo;
 }
 
 /** Compara sin cortar en la primera diferencia, para no filtrar el token por tiempos de respuesta. */
-function tokenValido(recibido: unknown): boolean {
-  const esperado = token();
+function tokenValido(recibido: unknown, nombre = CLAVE_APP): boolean {
+  const esperado = token(nombre);
   if (typeof recibido !== 'string' || recibido.length !== esperado.length) return false;
   let diferencias = 0;
   for (let i = 0; i < esperado.length; i++) diferencias |= esperado.charCodeAt(i) ^ recibido.charCodeAt(i);
@@ -501,17 +512,35 @@ function responder(respuesta: Respuesta | RespuestaAvisos) {
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/** Anota un gasto mandado por el atajo del iPhone y devuelve la frase que se muestra o lee Siri. */
+function anotar(pedido: PedidoRapido): string {
+  if (!tokenValido(pedido.clave, CLAVE_ATAJO)) return ATAJO_SIN_PERMISO;
+  const gasto = leerRapido(pedido.monto, pedido.detalle);
+  if (!gasto) return ATAJO_SIN_MONTO;
+  const fecha = Utilities.formatDate(new Date(), ZONA_HORARIA, FORMATO_FECHA);
+  try {
+    conCandado(() =>
+      agregar(HOJA_GASTOS, COLUMNAS_GASTOS, [[PREFIJO_RAPIDO + Utilities.getUuid(), fecha, gasto.centavos, gasto.moneda, 'efectivo', gasto.nota, Date.now(), '', '', '', '', '']]),
+    );
+  } catch {
+    return ATAJO_OCUPADO;
+  }
+  return `Anotado: ${monto(gasto.centavos, gasto.moneda)}${gasto.nota ? ` en ${gasto.nota}` : ''}`;
+}
+
 /** Lo que la app necesita saber para dibujar la sección Conexiones. */
 const estadoConexiones = () => ({ splitwise: splitwiseConectado(), avisos: avisosActivos(), clavePush: clavePublica(clavePush()) });
 
 /** Punto de entrada de la app: valida el token, lee mails nuevos y devuelve lo que la app todavía no tiene. */
 export function doPost(evento: GoogleAppsScript.Events.DoPost) {
-  let pedido: Pedido;
+  let pedido: Pedido | PedidoRapido;
   try {
     pedido = JSON.parse(evento.postData.contents);
   } catch {
     return responder({ ok: false, error: 'pedido' });
   }
+  // Va antes que el token de la app: la clave del atajo no abre ninguna otra acción
+  if (pedido?.accion === 'anotar') return ContentService.createTextOutput(anotar(pedido));
   if (!tokenValido(pedido?.token)) return responder({ ok: false, error: 'token' });
 
   // Lo pide el celular al recibir una notificación: tiene que ser rápido, sin leer mails ni hojas
@@ -598,6 +627,17 @@ export function mostrarCodigo(mensaje = '') {
   ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(260), 'Código de vinculación');
 }
 
+/** Menú Gastos > Ver datos para el atajo: la dirección y la clave que se pegan en Atajos, en el iPhone. */
+export function mostrarAtajo() {
+  const url = urlWebApp();
+  const ui = SpreadsheetApp.getUi();
+  if (!url) return ui.alert('Falta la dirección de la aplicación web: tiene que empezar con https://script.google.com/ y terminar en /exec.');
+  const campo = (titulo: string, valor: string) => `<p>${titulo}</p><textarea readonly onclick="this.select()" style="width:100%;height:60px">${valor}</textarea>`;
+  // La URL ya se validó y la clave solo tiene letras y números: no hay nada que escapar
+  const html = `<div style="font-family:sans-serif">${campo('Dirección', url)}${campo('Clave del atajo', token(CLAVE_ATAJO))}<p>Esta clave solo sirve para agregar gastos, no para verlos. Igual, no la compartas.</p></div>`;
+  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(330), 'Datos para el atajo');
+}
+
 /** Menú Gastos > Configurar: crea las hojas, el token y la lectura automática, y muestra el código. */
 export function configurar() {
   hoja(HOJA_GASTOS, COLUMNAS_GASTOS);
@@ -624,5 +664,6 @@ export function onOpen() {
     .addItem('Leer mails ahora', 'leerAhora')
     .addItem('Rearmar hojas', 'rearmarHojas')
     .addItem('Ver código de vinculación', 'mostrarCodigo')
+    .addItem('Ver datos para el atajo', 'mostrarAtajo')
     .addToUi();
 }

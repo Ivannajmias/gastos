@@ -7,6 +7,7 @@ import { SelectorPeriodo } from './componentes/SelectorPeriodo';
 import { posiblesDuplicados } from './dominio/duplicados';
 import { clavePareja } from './dominio/preguntados';
 import { FormularioGasto } from './componentes/FormularioGasto';
+import { PREFIJO_RAPIDO } from './contrato';
 import { db, sinClasificar, type Gasto } from './db';
 import { hoy, mesDe, moverMes, nombreMesCorto } from './dominio/formato';
 import { Ajustes } from './pantallas/Ajustes';
@@ -83,8 +84,8 @@ export default function App() {
   const sinCategoria = pendientes?.length ?? 0;
   const repetidos = parejasPorPreguntar.nuevos.length;
   const cosas = sinCategoria + repetidos;
-  // Lo cargado a mano sin categoría fue decisión de la persona: no dispara la bandeja
-  const recienLlegados = gastosPorPreguntar.nuevos.filter((g) => g.origen !== 'efectivo');
+  // Lo cargado a mano en la app sin categoría fue decisión de la persona: no dispara la bandeja. Atajos no la pregunta, así que sí
+  const recienLlegados = gastosPorPreguntar.nuevos.filter((g) => g.origen !== 'efectivo' || g.id.startsWith(PREFIJO_RAPIDO));
   const enBandeja = (clasificando === 'todos' ? (pendientes ?? []) : gastosPorPreguntar.nuevos).filter((g) => !salteados.includes(g.id));
   /** Una sola fila para todo lo pendiente, solo en Movimientos: abre la bandeja y, al cerrarla, los repetidos. */
   const invitacion = cosas > 0 && (
